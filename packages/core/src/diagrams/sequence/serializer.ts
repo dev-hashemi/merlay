@@ -5,6 +5,7 @@
 import {
   MermaidSequenceAST,
   SequenceArrowType,
+  SequenceBoxDef,
   SequenceParticipantDef,
 } from './types';
 import { SEQUENCE_ARROWS } from './lineParsers';
@@ -67,9 +68,9 @@ export function serializeMermaidSequenceDiagram(ast: MermaidSequenceAST): string
   }
 
   // 5. Boxes and Participant Declarations
-  const emittedParticipants = new Set<string>();
-
-  for (const box of ast.boxes.values()) {
+  const emittedBoxes = new Set<string>();
+  function emitBox(box: SequenceBoxDef) {
+    emittedBoxes.add(box.id);
     const colorPart = box.color ? ` ${box.color}` : '';
     const labelPart = box.label ? ` ${escapeBoxLabel(box.label, box.wasQuoted)}` : '';
     lines.push(`    box${colorPart}${labelPart}`);
@@ -77,7 +78,6 @@ export function serializeMermaidSequenceDiagram(ast: MermaidSequenceAST): string
       const p = ast.participants.get(pid);
       if (p) {
         lines.push(`        ${formatParticipant(p)}`);
-        emittedParticipants.add(pid);
       }
     }
     lines.push('    end');
@@ -87,12 +87,26 @@ export function serializeMermaidSequenceDiagram(ast: MermaidSequenceAST): string
   // too, so adding a label to B in A->>B cannot move B to the left of A.
   const pending: string[] = [];
   for (const p of ast.participants.values()) {
-    if (emittedParticipants.has(p.id)) continue;
+    // A box occupies the position of its first participant, interleaved
+    // with top-level declarations in first-appearance order.
+    const box = p.boxId && ast.boxes.get(p.boxId);
+    if (box) {
+      if (!emittedBoxes.has(box.id)) {
+        lines.push(...pending);
+        pending.length = 0;
+        emitBox(box);
+      }
+      continue;
+    }
     pending.push(`    ${formatParticipant(p)}`);
     if (p.explicit || p.kind === 'actor' || (p.label && p.label !== p.id)) {
       lines.push(...pending);
       pending.length = 0;
     }
+  }
+
+  for (const box of ast.boxes.values()) {
+    if (!emittedBoxes.has(box.id)) emitBox(box);
   }
 
   // 6. Timeline Items (Messages, Notes, Control Blocks, Activations, Comments)

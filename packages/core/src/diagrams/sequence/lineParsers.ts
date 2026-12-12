@@ -156,10 +156,14 @@ export function parseMessageLine(line: string): ParsedMessage | null {
     return null;
   }
 
-  // Find arrow in the line
-  for (const { token, type } of SEQUENCE_ARROWS) {
-    const arrowIdx = trimmed.indexOf(token);
-    if (arrowIdx <= 0) continue;
+  // The first operator wins. The table lists longer tokens first for
+  // overlapping arrows at the same position. Message text is opaque.
+  for (let arrowIdx = 1; arrowIdx < trimmed.length; arrowIdx++) {
+    if (trimmed[arrowIdx] === ':') break;
+    if (trimmed[arrowIdx] !== '-' && trimmed[arrowIdx] !== '<') continue;
+    const arrow = SEQUENCE_ARROWS.find(entry => trimmed.startsWith(entry.token, arrowIdx));
+    if (!arrow) continue;
+    const { token, type } = arrow;
 
     const fromPart = trimmed.slice(0, arrowIdx).trim();
     if (!fromPart) continue;

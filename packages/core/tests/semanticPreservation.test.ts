@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import type { FlowDB } from 'mermaid/dist/diagrams/flowchart/flowDb.js';
+import type { SequenceDB } from 'mermaid/dist/diagrams/sequence/sequenceDb.js';
 import { getDriverForCode } from '../src/diagrams/registry';
 
 // Mermaid initializes its sanitizer on import. Snapshot each database before
@@ -50,5 +51,25 @@ for (const body of [
   test('flowchart preserves group identity and membership in ' + body.replaceAll('\n', ' / '), async () => {
     const source = 'flowchart LR\n' + body;
     await checkEdit(source, source.replace('B\n', 'B[Renamed]\n'), flow, 'B');
+  });
+}
+
+async function sequence(code: string) {
+  const db = await database(code) as SequenceDB;
+  return {
+    actors: [...db.getActors().keys()],
+    boxes: db.getBoxes().map(b => [b.name, [...b.actorKeys]]),
+    messages: db.getMessages().map(m => [m.from, m.type, m.to, m.message]),
+  };
+}
+
+for (const body of [
+  'A->>B: x -->> y',
+  'A-)B: next: C<<-->>D',
+  'participant Client\nbox Backend\nparticipant Server\nend\nClient->>Server: Request',
+  'participant A\nbox One\nactor B\nend\nparticipant C\nbox Two\nparticipant D\nend\nA->>D: hello',
+]) {
+  test('sequence numbering preserves ' + body.replaceAll('\n', ' / '), async () => {
+    await checkEdit('sequenceDiagram\n' + body, 'sequenceDiagram\nautonumber\n' + body, sequence);
   });
 }
