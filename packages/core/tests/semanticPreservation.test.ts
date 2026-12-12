@@ -3,6 +3,7 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import type { FlowDB } from 'mermaid/dist/diagrams/flowchart/flowDb.js';
 import type { ClassDB } from 'mermaid/dist/diagrams/class/classDb.js';
+import type { MindmapDB } from 'mermaid/dist/diagrams/mindmap/mindmapDb.js';
 import type { SequenceDB } from 'mermaid/dist/diagrams/sequence/sequenceDb.js';
 import { getDriverForCode } from '../src/diagrams/registry';
 
@@ -126,3 +127,14 @@ test('adding a link visually creates an active class link', async () => {
   driver.mutations.setNodeLink!(ast, 'User', { url: 'https://example.org' });
   assert.deepEqual(await classDetails(driver.serialize(ast)), ['User', 'https://example.org/']);
 });
+
+for (const topic of ['Topic:::urgent', 'Task: Task1', '"Quoted"', 'Topic\n      :::urgent']) {
+  test('mindmap preserves bare topic ' + topic.trim().replaceAll('\n', ' / '), async () => {
+    const source = 'mindmap\n  Root\n    ' + topic;
+    await checkEdit(source, source.replace('Root', 'Renamed'), async code => {
+      const db = await database(code) as unknown as MindmapDB;
+      const root = db.getMindmap()!;
+      return [root.descr, root.children.map(child => [child.descr, child.type, child.class])];
+    }, 'node_0');
+  });
+}

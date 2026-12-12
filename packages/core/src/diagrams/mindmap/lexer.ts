@@ -172,7 +172,8 @@ export function parseMindmapLine(line: string): MindmapLineToken | null {
     type: 'node',
     indent,
     raw: trimmed,
-    label: cleanQuotes(content),
+    // Quotes are visible characters on bare topics.
+    label: content,
     shape: 'default',
     className: attachedClass,
   };

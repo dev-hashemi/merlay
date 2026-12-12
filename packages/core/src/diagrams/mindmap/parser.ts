@@ -68,6 +68,7 @@ export function parseMermaidMindmap(code: string): MermaidMindmapAST {
     if (token.type === 'class') {
       if (lastCreatedNode && token.className) {
         lastCreatedNode.className = token.className;
+        lastCreatedNode.standaloneClass = true;
       }
       continue;
     }

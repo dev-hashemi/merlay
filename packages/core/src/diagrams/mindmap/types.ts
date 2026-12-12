@@ -21,6 +21,7 @@ export interface MindmapNode {
   children: string[];
   icon?: string;
   className?: string;
+  standaloneClass?: boolean;
   explicitId?: string;
 }
 

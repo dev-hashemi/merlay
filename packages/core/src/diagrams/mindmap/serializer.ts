@@ -25,7 +25,7 @@ function formatLabel(label: string): string {
 function serializeNodeContent(node: MindmapNode): string {
   const label = formatLabel(node.label);
   const idPrefix = node.explicitId ? `${node.explicitId}` : '';
-  const classSuffix = node.className ? `:::${node.className}` : '';
+  const classSuffix = node.className && !node.standaloneClass ? `:::${node.className}` : '';
 
   let body = '';
   switch (node.shape) {
@@ -52,7 +52,7 @@ function serializeNodeContent(node: MindmapNode): string {
       if (node.explicitId) {
         body = `${node.explicitId}[${label}]`;
       } else {
-        body = label;
+        body = node.label || 'Topic';
       }
       break;
   }
@@ -82,6 +82,11 @@ export function serializeMermaidMindmap(ast: MermaidMindmapAST): string {
 
     const indent = '  '.repeat(depth + 1);
     lines.push(`${indent}${serializeNodeContent(node)}`);
+
+    // On a bare topic an inline :::suffix would become visible text.
+    if (node.standaloneClass && node.className) {
+      lines.push(`${indent}  :::${node.className}`);
+    }
 
     if (node.icon) {
       lines.push(`${indent}  ::icon(${node.icon})`);
