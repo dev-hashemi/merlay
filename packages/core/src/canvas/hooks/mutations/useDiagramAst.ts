@@ -6,7 +6,7 @@
 
 import { useState, useCallback, useMemo, useLayoutEffect, useRef } from 'react';
 import { MermaidEdgeDef, MermaidNodeDef, MermaidSubgraphDef } from '../../../diagrams/viewModel';
-import { ConnectionContext, SupportedDiagramType } from '../../../diagrams/types';
+import { ConnectionContext, SupportedDiagramType, UnsafeVisualEditError } from '../../../diagrams/types';
 import { getDriverOrDefault } from '../../../diagrams/registry';
 import type { ConnectionCameraTarget, ConnectionCue } from '../../types';
 import type { HostAdapter } from '../../../platform/types';
@@ -149,9 +149,11 @@ export function useDiagramAst({
             if (nextCode === base.code || nextCode === driver.serialize(base.ast)) continue;
             const svg = requireDiagramSvg(await host.renderMermaid(nextCode));
             candidate = { ast: nextAst, code: nextCode, result, svg };
-          } catch {
+          } catch (error) {
             if (work === queue.current) {
-              host.notify('Visual edit could not be saved. The diagram source was kept.');
+              host.notify(error instanceof UnsafeVisualEditError
+                ? error.message
+                : 'Visual edit could not be saved. The diagram source was kept.');
             }
             continue;
           }

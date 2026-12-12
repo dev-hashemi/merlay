@@ -94,6 +94,7 @@ export function ensureStateInAst(
       type: 'state',
       id,
       label: label || id,
+      descriptions: label ? [label] : undefined,
       stateType,
       compositeId: currentComp,
       order: getOrder(),
@@ -108,7 +109,10 @@ export function ensureStateInAst(
     }
   } else {
     const existing = ast.states.get(id)!;
-    if (label) existing.label = label;
+    if (label) {
+      existing.descriptions = [...(existing.descriptions ?? []), label];
+      existing.label = label;
+    }
     if (stateType !== 'normal') existing.stateType = stateType;
     if (existing.order === undefined) existing.order = getOrder();
     if (currentComp && !existing.compositeId) {

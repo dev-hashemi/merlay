@@ -430,3 +430,6 @@ export interface DiagramDriver<TAst = unknown> {
   mutations: DiagramMutations<TAst>;
   dom: SvgDomAdapter;
 }
+
+/** A driver can decline an ambiguous edit with a user-facing explanation. */
+export class UnsafeVisualEditError extends Error {}

@@ -77,6 +77,7 @@ export function serializeMermaidStateDiagram(ast: MermaidStateAST, edgeOrder?: s
       state.stateType === 'choice' ||
       state.stateType === 'fork' ||
       state.stateType === 'join' ||
+      state.descriptions?.length ||
       (state.label && state.label !== state.id)
     ) {
       emitStateDeclaration(lines, state, '    ');
@@ -272,13 +273,15 @@ function emitStateDeclaration(
   indent: string,
   fallbackToBareId = false
 ) {
-  if (state.stateType === 'choice') {
+  if (state.descriptions && state.descriptions.length > 1) {
+    for (const text of state.descriptions) lines.push(`${indent}${state.id} : ${text}`);
+  } else if (state.stateType === 'choice') {
     lines.push(`${indent}state ${state.id} <<choice>>`);
   } else if (state.stateType === 'fork') {
     lines.push(`${indent}state ${state.id} <<fork>>`);
   } else if (state.stateType === 'join') {
     lines.push(`${indent}state ${state.id} <<join>>`);
-  } else if (state.id !== '[*]' && state.label && state.label !== state.id && state.label !== '[*]') {
+  } else if (state.id !== '[*]' && state.label && (state.label !== state.id || state.descriptions?.length) && state.label !== '[*]') {
     lines.push(`${indent}state "${escapeString(state.label)}" as ${state.id}`);
   } else if (fallbackToBareId) {
     lines.push(`${indent}${state.id}`);

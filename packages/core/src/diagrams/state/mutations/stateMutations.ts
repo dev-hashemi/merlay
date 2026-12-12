@@ -7,6 +7,7 @@ import {
   MermaidStateDef,
   MermaidStateType,
 } from '../types';
+import { UnsafeVisualEditError } from '../../types';
 import { generateUniqueId } from '../../common/diagramHeader';
 import {
   connectStates,
@@ -184,6 +185,12 @@ export function deleteStates(ast: MermaidStateAST, stateIds: Iterable<string>): 
   pruneOrphanStartEnd(ast);
 }
 
+function requireSingleDescription(state: MermaidStateDef) {
+  if (state.descriptions && state.descriptions.length > 1) {
+    throw new UnsafeVisualEditError('This state has multiple descriptions. Edit them in the syntax drawer.');
+  }
+}
+
 export function updateStateLabel(
   ast: MermaidStateAST,
   stateId: string,
@@ -195,6 +202,8 @@ export function updateStateLabel(
   // Only normal states carry text (choice diamonds, fork/join bars and [*]
   // anchors render no text in mermaid)
   if (state.stateType !== 'normal') return;
+  requireSingleDescription(state);
+  state.descriptions = undefined;
   state.label = newLabel;
 }
 
@@ -218,6 +227,9 @@ export function updateStateType(
 
   const state = ast.states.get(stateId);
   if (state) {
+    if (newType === state.stateType) return;
+    requireSingleDescription(state);
+    state.descriptions = undefined;
     state.stateType = newType;
     if (newType === 'choice' || newType === 'fork' || newType === 'join') {
       // Choice diamonds and fork/join bars carry no text

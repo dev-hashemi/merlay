@@ -73,3 +73,30 @@ for (const body of [
     await checkEdit('sequenceDiagram\n' + body, 'sequenceDiagram\nautonumber\n' + body, sequence);
   });
 }
+
+const states = 'stateDiagram-v2\nReady : Wait for user\nReady : Start service\nReady --> Done';
+test('renaming a different state preserves all descriptions in order', async () => {
+  await checkEdit(states, states + '\nstate "Renamed" as Done', async code => {
+    const db = await database(code) as unknown as {
+      extract(doc: unknown): void;
+      getRootDocV2(): unknown;
+      getStates(): Map<string, { descriptions: string[] }>;
+    };
+    db.extract(db.getRootDocV2());
+    return [...db.getStates()].map(([id, s]) => [id, [...s.descriptions]]).sort();
+  }, 'Done');
+});
+
+test('an ambiguous single-label edit cannot replace multiple state descriptions', () => {
+  const driver = getDriverForCode(states);
+  const ast = driver.parse(states);
+  assert.throws(() => driver.mutations.updateNodeLabel(ast, 'Ready', 'Renamed'), /description/i);
+  assert.match(driver.serialize(ast), /Wait for user[\s\S]*Start service/);
+});
+
+test('changing the shape cannot silently remove multiple state descriptions', () => {
+  const driver = getDriverForCode(states);
+  const ast = driver.parse(states);
+  assert.throws(() => driver.mutations.updateNodeKind(ast, 'Ready', 'choice'), /description/i);
+  assert.match(driver.serialize(ast), /Wait for user[\s\S]*Start service/);
+});

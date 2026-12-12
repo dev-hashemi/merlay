@@ -18,6 +18,8 @@ export interface MermaidStateDef {
   label: string;
   stateType: MermaidStateType;
   description?: string;
+  /** Mermaid appends repeated descriptions for the same state. */
+  descriptions?: readonly string[];
   compositeId?: string;
   style?: Record<string, string>;
   classes?: string[];
