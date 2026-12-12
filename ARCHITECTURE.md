@@ -148,7 +148,9 @@ packages/
   `clone(ast)` → `mutate(clone)` → `serialize(clone)` → `verify syntax` → `emit`.
 - External code changes (undo/redo, manual edits in the syntax drawer) re-parse through an effect. There is always **one active AST** owned by the current driver in `useDiagramAst`.
 
-The shared visual mutation queue validates each candidate with the active host renderer and uses the resulting SVG for the canvas. Only accepted candidates enter history and reach the host save callback. Syntax drawer edits retain live write-back. Round-trip tests verify source preservation separately.
+The shared visual mutation queue compares the serialized baseline and candidate. When only frontmatter changes, it replaces the YAML block in the original source so the authored diagram body stays byte-for-byte intact. A driver can throw `UnsafeVisualEditError` to decline an ambiguous edit and explain how to proceed in the syntax drawer. For example, a single rename field cannot identify which of several state descriptions to replace.
+
+The active host renders each candidate once. Only accepted candidates enter history and reach the host save callback. The canvas uses the resulting SVG. Syntax drawer edits retain live write-back. Successful rendering establishes that a candidate displays, but cannot establish that its meaning survived the edit.
 
 ### 3.3 Camera Stabilization (Prevent Viewport Jumps)
 - Whenever a user triggers a structural modification (such as sprouting a new element or splitting a connection), call `pinNodeForCamera(activeNodeId)`.
@@ -199,6 +201,7 @@ npm run build
 ### Testing Invariants:
 - **Parse-Mutate-Serialize Round-Trip**: Every mutation must be covered by unit tests proving clean round-trip serialization.
 - **Verbatim Preservation**: Real-world diagrams with comments, notes, class definitions, and custom directives must survive visual edits without losing user code.
+- **Semantic preservation** — `semanticPreservation.test.ts` uses Mermaid's parsed data to compare each driver's output with independently authored expectations. Cover a plain round trip, an unrelated theme change, and a targeted edit. Compare relevant facts such as message endpoints, active links and membership order. Keep separate raw source checks for comments and directives.
 - **Driver Surface Contract**: Every new diagram driver must pass the polymorphic contract suite (see `packages/core/tests/driverSurface.test.ts`).
 - **Obsidian Review Compliance**: Statically checkable Obsidian review rules are enforced by `packages/obsidian/tests/obsidianCompliance.test.ts`.
 

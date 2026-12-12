@@ -24,7 +24,7 @@ function layout(left: number, width: number, sourceX: number, from?: string, to?
   </svg>`;
 }
 
-async function setup(t: TestContext, source = initialCode) {
+async function setup(t: TestContext, source = initialCode, sourceSvg = initialSvg) {
   const { window } = new JSDOM('<div id="root"></div>', { pretendToBeVisual: true });
   Object.assign(globalThis, {
     window, document: window.document, DOMParser: window.DOMParser,
@@ -57,7 +57,7 @@ async function setup(t: TestContext, source = initialCode) {
     initialCode,
     host: {
       renderMermaid: (code) => {
-        if (code === initialCode) return Promise.resolve(initialSvg);
+        if (code === initialCode) return Promise.resolve(sourceSvg);
         if (code.includes('e1@')) return mermaid.parse(code).then(() => changedSvg);
         if (!code.includes('preserve this comment')) return Promise.resolve('<svg/>');
         return new Promise((resolve, reject) => requests.push({ code, resolve, reject }));
@@ -365,4 +365,28 @@ test('a theme update keeps existing YAML, directives and compact diagram syntax'
   await act(async () => canvas.querySelector<HTMLButtonElement>('.mermaid-theme-item[title^="High-contrast"]')!.click());
   await act(async () => requests[0].resolve(initialSvg));
   assert.deepEqual(edits, [source.replace('theme: forest', 'theme: dark')]);
+});
+
+test('ambiguous state rename leaves source and history intact and the drawer editable', async t => {
+  const source = 'stateDiagram-v2\n%% preserve this comment\nA : First\nA : Second\nA --> B';
+  const { canvas, requests, edits, notices } = await setup(t, source, initialSvg.replaceAll('flowchart-', 'state-'));
+  const { Simulate } = await import('react-dom/test-utils');
+  // React DOM loads before JSDOM and would otherwise use the legacy focus polyfill.
+  t.mock.method(window.HTMLInputElement.prototype, 'focus', () => {});
+  const node = canvas.querySelector('[data-mermaid-node-id="A"]')!;
+  await act(async () => { node.dispatchEvent(new window.MouseEvent('dblclick', { bubbles: true })); });
+  const input = canvas.querySelector<HTMLInputElement>('.mermaid-inline-node-input')!;
+  await act(async () => {
+    input.value = 'Replacement';
+    Simulate.change(input);
+  });
+  await act(async () => Simulate.keyDown(input, { key: 'Enter' }));
+  assert.match(notices[0], /multiple descriptions/);
+  assert.equal(requests.length, 0);
+  assert.deepEqual(edits, []);
+  assert.equal(canvas.querySelector<HTMLButtonElement>('button[title^="Undo"]')?.disabled, true);
+  await act(async () => canvas.querySelector<HTMLButtonElement>('[title="Toggle Mermaid Syntax Drawer"]')!.click());
+  const drawer = canvas.querySelector<HTMLTextAreaElement>('.mermaid-code-drawer-textarea')!;
+  assert.equal(drawer.value, source);
+  assert.equal(drawer.readOnly, false);
 });
