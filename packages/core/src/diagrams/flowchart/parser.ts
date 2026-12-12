@@ -33,6 +33,20 @@ import {
 
 export { parseStyleDeclarations };
 
+// Mermaid numbers implicit multi-word IDs in closing order, counting
+// explicit and nested subgraphs too. Resolve them before assigning members.
+function subgraphIds(tokens: readonly Token[]): Map<Token, string> {
+  const open: Token[] = [];
+  const ids = new Map<Token, string>();
+  for (const token of tokens) {
+    if (token.type === 'SUBGRAPH') open.push(token);
+    if (token.type === 'END' && open.length) {
+      ids.set(open.pop()!, `subGraph${ids.size}`);
+    }
+  }
+  return ids;
+}
+
 export function parseMermaidFlowchart(input: string): MermaidFlowchartAST {
   const { frontmatter, directives, body } = splitFrontmatter(input);
   const tokens = tokenize(body);
@@ -52,6 +66,7 @@ export function parseMermaidFlowchart(input: string): MermaidFlowchartAST {
     rawLines: [],
   };
 
+  const implicitIds = subgraphIds(tokens);
   const subgraphStack: string[] = [];
 
   function currentToken(): Token {
@@ -112,8 +127,14 @@ export function parseMermaidFlowchart(input: string): MermaidFlowchartAST {
       if (currentToken().type === 'NODE_SHAPE') {
         subLabel = currentToken().labelText || '';
         advance();
-      } else if (!subLabel && subId) {
+      } else {
+        // A title without [brackets] occupies the whole header.
+        if (currentToken().type !== 'NEWLINE' && currentToken().type !== 'EOF') {
+          subId = inputLines[token.line - 1].slice(token.col - 1 + token.value.length).trim();
+          while (currentToken().type !== 'NEWLINE' && currentToken().type !== 'EOF') advance();
+        }
         subLabel = subId;
+        if (/\s/.test(subLabel)) subId = implicitIds.get(token) ?? '';
       }
 
       if (!subId) {

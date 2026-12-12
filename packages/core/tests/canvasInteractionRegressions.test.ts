@@ -92,13 +92,13 @@ test('Canvas Regression: Degraded empty subgraph with label/spaces binds correct
   assert.equal(boundSubgraphs.length, 1, 'Empty subgraph degraded to node must be bound with data-mermaid-subgraph-id');
   assert.equal(
     boundSubgraphs[0].getAttribute('data-mermaid-subgraph-id'),
-    'Empty Group',
-    'Bound ID must be "Empty Group"'
+    'subGraph0',
+    'Bound ID must match the ID Mermaid assigns to the quoted title'
   );
 
   // Simulate click on the empty subgraph element
   (boundSubgraphs[0] as HTMLElement).onclick?.({ stopPropagation: () => {} } as any);
-  assert.equal(selectedSubId, 'Empty Group', 'Clicking the empty group element must trigger onSelectSubgraph');
+  assert.equal(selectedSubId, 'subGraph0', 'Clicking the empty group element must trigger onSelectSubgraph');
 });
 
 test('Canvas Regression: Cluster prefix shadowing collision (sub vs sub-2)', async () => {
