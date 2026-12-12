@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useCanvasStore } from '../../store/canvasStore';
+import { useEditorStore } from '../../store/canvasStore';
 import { useDiagramAst } from './useDiagramAst';
 import { ThemePreset } from '../../constants';
 
@@ -14,6 +14,7 @@ export function useBatchMutations({
   updateSelectedNodeHalo,
   updateSelectedEdgeHalo,
 }: UseBatchMutationsOptions) {
+  const useCanvasStore = useEditorStore();
   const { driver, applyMutation } = astHook;
   const m = driver.mutations;
   const anchors = m.anchors;

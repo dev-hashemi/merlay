@@ -2,9 +2,10 @@ import { Rect } from '../../types';
 import { MermaidEdgeDef } from '../../../diagrams/viewModel';
 import { DiagramDriver } from '../../../diagrams/types';
 import { applySelectedNodeHalos } from '../../renderer/selectionHalo';
-import { useCanvasStore } from '../../store/canvasStore';
+import type { CanvasStore } from '../../store/canvasStore';
 
 export interface RendererSelectionHandlersOptions {
+  store: CanvasStore;
   mountEl: HTMLElement;
   driver: DiagramDriver;
   getLocalRect: (el: Element) => Rect | null;
@@ -15,6 +16,7 @@ export interface RendererSelectionHandlersOptions {
 }
 
 export function createRendererSelectionHandlers({
+  store: useCanvasStore,
   mountEl,
   driver,
   getLocalRect,

@@ -4,7 +4,7 @@
  * without enabling any editing tools, popovers, or AST mutations.
  */
 
-import { useCanvasStore } from '../store/canvasStore';
+import type { CanvasStore } from '../store/canvasStore';
 
 export function findSelectableSvgElement(
   target: Element | null,
@@ -55,12 +55,12 @@ export function clearViewHighlights(mountEl: HTMLElement | null): void {
 
 export function setupViewOnlyInteractivity(options: {
   mountEl: HTMLElement;
+  store: CanvasStore;
 }): () => void {
   const { mountEl } = options;
 
   const handleClick = (e: MouseEvent) => {
-    const store = useCanvasStore.getState();
-    if (store.cursorMode !== 'select') return;
+    if (options.store.getState().cursorMode !== 'select') return;
 
     const rawTarget = e.target as Element;
     if (!rawTarget) return;

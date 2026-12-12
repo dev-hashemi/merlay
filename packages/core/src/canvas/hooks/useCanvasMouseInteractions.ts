@@ -7,7 +7,7 @@ import React, { useCallback, useRef } from 'react';
 import { ConnectionCameraTarget, CursorMode, Rect } from '../types';
 import { ConnectionContext, DiagramDriver } from '../../diagrams/types';
 import { MermaidNodeDef, MermaidEdgeDef, MermaidSubgraphDef } from '../../diagrams/viewModel';
-import { DragLine, useCanvasStore } from '../store/canvasStore';
+import { DragLine, useEditorStore } from '../store/canvasStore';
 import { getPerimeterAnchor, getHitElement } from './mouse/mouseGeometry';
 import {
   findClosestNodeElement,
@@ -75,6 +75,7 @@ export function useCanvasMouseInteractions({
   applyDragConnection,
   setSelectedNodeId,
 }: UseCanvasMouseInteractionsOptions) {
+  const useCanvasStore = useEditorStore();
   const m = driver.mutations;
   const anchors = m.anchors;
 

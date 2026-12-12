@@ -1,5 +1,5 @@
 import { useRef, useEffect, useLayoutEffect, useCallback } from 'react';
-import { useCanvasStore } from '../store/canvasStore';
+import { useEditorStore } from '../store/canvasStore';
 
 export interface UseDiagramHistorySyncProps {
   initialCode?: string;
@@ -34,6 +34,7 @@ export function useDiagramHistorySync({
   updateSelectedEdgeHalo,
   svgMountRef,
 }: UseDiagramHistorySyncProps) {
+  const useCanvasStore = useEditorStore();
   const resetTransientUiState = useCallback(() => {
     useCanvasStore.getState().resetTransientUiState();
     updateSelectedNodeHalo(new Set());

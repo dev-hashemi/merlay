@@ -9,12 +9,13 @@
  * any DOM listener, callback, or hook.
  */
 
+import { createContext, useContext } from 'react';
 import { create } from 'zustand';
-import { CanvasStoreState } from './storeTypes';
+import { CanvasStoreState, ShapePreferences } from './storeTypes';
 
 export * from './storeTypes';
 
-export const useCanvasStore = create<CanvasStoreState>((set) => ({
+export const createCanvasStore = () => create<CanvasStoreState>((set) => ({
   // Initial Selection
   selectedNodeIds: new Set<string>(),
   selectedEdgeIds: new Set<string>(),
@@ -61,12 +62,6 @@ export const useCanvasStore = create<CanvasStoreState>((set) => ({
   editingSubgraphId: null,
   editingSubgraphRect: null,
   editingSubgraphLabel: '',
-
-  // Shape picker memory (survives selection clears and diagram switches)
-  recentNodeKinds: [],
-  lastNodeKind: null,
-  unsupportedShapeKinds: [],
-  shapeCompatProbed: false,
 
   // Actions
   setSelectedNodeIds: (ids) => set({ selectedNodeIds: ids }),
@@ -174,15 +169,6 @@ export const useCanvasStore = create<CanvasStoreState>((set) => ({
       editingSubgraphLabel: '',
     }),
 
-  pushRecentNodeKind: (kind) =>
-    set((state) => ({
-      lastNodeKind: kind,
-      recentNodeKinds: [kind, ...state.recentNodeKinds.filter((k) => k !== kind)].slice(0, 3),
-    })),
-
-  setShapeCompatResult: (unsupportedKinds) =>
-    set({ unsupportedShapeKinds: [...unsupportedKinds], shapeCompatProbed: true }),
-
   clearSelection: () =>
     set({
       selectedNodeIds: new Set(),
@@ -238,4 +224,30 @@ export const useCanvasStore = create<CanvasStoreState>((set) => ({
       dragLine: null,
       connectBlocked: false,
     }),
+}));
+
+export type CanvasStore = ReturnType<typeof createCanvasStore>;
+export const CanvasStoreContext = createContext<CanvasStore | null>(null);
+
+export function useEditorStore(): CanvasStore {
+  const store = useContext(CanvasStoreContext);
+  if (!store) throw new Error('Missing canvas store');
+  return store;
+}
+
+export const useShapePreferences = create<ShapePreferences>((set) => ({
+  // Shape picker memory (survives selection clears and diagram switches)
+  recentNodeKinds: [],
+  lastNodeKind: null,
+  unsupportedShapeKinds: [],
+  shapeCompatProbed: false,
+
+  pushRecentNodeKind: (kind) =>
+    set((state) => ({
+      lastNodeKind: kind,
+      recentNodeKinds: [kind, ...state.recentNodeKinds.filter((k) => k !== kind)].slice(0, 3),
+    })),
+
+  setShapeCompatResult: (unsupportedKinds) =>
+    set({ unsupportedShapeKinds: [...unsupportedKinds], shapeCompatProbed: true }),
 }));

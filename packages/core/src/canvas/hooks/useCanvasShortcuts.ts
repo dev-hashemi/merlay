@@ -1,7 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type RefObject } from 'react';
 import { CursorMode } from '../types';
 
 export interface UseCanvasShortcutsOptions {
+  containerRef: RefObject<HTMLDivElement>;
   isEditable?: boolean;
   canEditSource: boolean;
   setCursorMode: (mode: CursorMode) => void;
@@ -22,6 +23,7 @@ export interface UseCanvasShortcutsOptions {
 }
 
 export function useCanvasShortcuts({
+  containerRef,
   isEditable = true,
   canEditSource,
   setCursorMode,
@@ -43,32 +45,32 @@ export function useCanvasShortcuts({
   const [isSpacePressed, setIsSpacePressed] = useState<boolean>(false);
 
   useEffect(() => {
-    const handleGlobalKeyDown = (e: KeyboardEvent) => {
-      const isInputActive =
-        document.activeElement?.tagName === 'INPUT' ||
-        document.activeElement?.tagName === 'TEXTAREA';
+    const container = containerRef.current;
+    if (!container) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || (e.target as Element).closest('input, textarea, select, [contenteditable]')) return;
 
       // Spacebar hold to temporarily activate hand pan
-      if (e.code === 'Space' && !isInputActive && !e.repeat) {
+      if (e.code === 'Space' && !e.repeat) {
         e.preventDefault();
         setIsSpacePressed(true);
         return;
       }
 
       // Hotkey V: Select Mode
-      if ((e.key === 'v' || e.key === 'V') && !isInputActive && !e.ctrlKey && !e.metaKey) {
+      if ((e.key === 'v' || e.key === 'V') && !e.ctrlKey && !e.metaKey) {
         setCursorMode('select');
         return;
       }
 
       // Hotkey H: Hand Mode
-      if ((e.key === 'h' || e.key === 'H') && !isInputActive && !e.ctrlKey && !e.metaKey) {
+      if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey) {
         setCursorMode('hand');
         return;
       }
 
       // Hotkey Ctrl+Z (Undo)
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !isInputActive) {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z')) {
         if (!canEditSource) return;
         e.preventDefault();
         handleUndo();
@@ -78,8 +80,7 @@ export function useCanvasShortcuts({
       // Hotkey Ctrl+Shift+Z or Ctrl+Y (Redo)
       if (
         (e.ctrlKey || e.metaKey) &&
-        ((e.shiftKey && (e.key === 'z' || e.key === 'Z')) || e.key === 'y' || e.key === 'Y') &&
-        !isInputActive
+        ((e.shiftKey && (e.key === 'z' || e.key === 'Z')) || e.key === 'y' || e.key === 'Y')
       ) {
         if (!canEditSource) return;
         e.preventDefault();
@@ -88,7 +89,7 @@ export function useCanvasShortcuts({
       }
 
       // Hotkey Ctrl+A (Select All)
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A') && !isInputActive) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'a' || e.key === 'A')) {
         if (!isEditable) return;
         e.preventDefault();
         handleSelectAll();
@@ -96,7 +97,7 @@ export function useCanvasShortcuts({
       }
 
       // Hotkey Ctrl+D (Duplicate Selected)
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D') && !isInputActive) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'd' || e.key === 'D')) {
         if (!isEditable) return;
         e.preventDefault();
         handleDuplicateSelected();
@@ -104,7 +105,7 @@ export function useCanvasShortcuts({
       }
 
       // Hotkey Ctrl+C (Copy Selected)
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C') && !isInputActive) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C')) {
         if (!isEditable) return;
         if (canCopy) {
           e.preventDefault();
@@ -114,7 +115,7 @@ export function useCanvasShortcuts({
       }
 
       // Hotkey Ctrl+V (Paste Selected)
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V') && !isInputActive) {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 'v' || e.key === 'V')) {
         if (!isEditable) return;
         e.preventDefault();
         handlePasteSelected();
@@ -132,7 +133,7 @@ export function useCanvasShortcuts({
       }
 
       // Delete / Backspace: Delete selected elements
-      if ((e.key === 'Delete' || e.key === 'Backspace') && !isInputActive) {
+      if (e.key === 'Delete' || e.key === 'Backspace') {
         if (!isEditable) return;
         if (hasSelectedElements) {
           e.preventDefault();
@@ -144,7 +145,6 @@ export function useCanvasShortcuts({
       // Hotkey Shift+1 or Ctrl+0 (Fit View)
       if (
         ((e.shiftKey && e.key === '!') || ((e.ctrlKey || e.metaKey) && e.key === '0')) &&
-        !isInputActive &&
         handleFitView
       ) {
         e.preventDefault();
@@ -158,7 +158,6 @@ export function useCanvasShortcuts({
         (e.key === 'f' || e.key === 'F') &&
         !e.ctrlKey &&
         !e.metaKey &&
-        !isInputActive &&
         onToggleFullscreen
       ) {
         e.preventDefault();
@@ -167,19 +166,23 @@ export function useCanvasShortcuts({
       }
     };
 
-    const handleGlobalKeyUp = (e: KeyboardEvent) => {
+    const handleKeyUp = (e: KeyboardEvent) => {
       if (e.code === 'Space') {
         setIsSpacePressed(false);
       }
     };
 
-    window.addEventListener('keydown', handleGlobalKeyDown);
-    window.addEventListener('keyup', handleGlobalKeyUp);
+    const releaseSpace = () => setIsSpacePressed(false);
+    container.addEventListener('focusout', releaseSpace);
+    container.addEventListener('keydown', handleKeyDown);
+    container.addEventListener('keyup', handleKeyUp);
     return () => {
-      window.removeEventListener('keydown', handleGlobalKeyDown);
-      window.removeEventListener('keyup', handleGlobalKeyUp);
+      container.removeEventListener('focusout', releaseSpace);
+      container.removeEventListener('keydown', handleKeyDown);
+      container.removeEventListener('keyup', handleKeyUp);
     };
   }, [
+    containerRef,
     isEditable,
     canEditSource,
     setCursorMode,

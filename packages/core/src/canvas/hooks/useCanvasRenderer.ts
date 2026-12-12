@@ -12,7 +12,7 @@ import { mountMermaidSvg } from '../renderer/mermaidRenderer';
 import { showAddedEdgeHalo } from '../renderer/halos/edgeHalos';
 import { setupSvgInteractivity } from '../interaction/setupSvgInteractivity';
 import { setupViewOnlyInteractivity } from '../interaction/setupViewOnlyInteractivity';
-import { useCanvasStore } from '../store/canvasStore';
+import { useEditorStore } from '../store/canvasStore';
 import { createRendererSelectionHandlers } from './renderer/rendererSelectionHandlers';
 import type { ValidatedDiagramRender } from './mutations/useDiagramAst';
 
@@ -63,6 +63,7 @@ export function useCanvasRenderer({
   setSyntaxError,
   onInitialRender,
 }: UseCanvasRendererOptions) {
+  const useCanvasStore = useEditorStore();
   const renderTicketRef = useRef<number>(0);
   const committedCodeRef = useRef(code);
   useLayoutEffect(() => {
@@ -89,11 +90,12 @@ export function useCanvasRenderer({
       // re-render stacks another click handler (shift-click toggles twice and
       // appears to do nothing).
       viewOnlyCleanupRef.current?.();
-      viewOnlyCleanupRef.current = setupViewOnlyInteractivity({ mountEl });
+      viewOnlyCleanupRef.current = setupViewOnlyInteractivity({ mountEl, store: useCanvasStore });
       return;
     }
 
     const { onSelectNode, onSelectEdge, onSelectSubgraph } = createRendererSelectionHandlers({
+      store: useCanvasStore,
       mountEl,
       driver,
       getLocalRect,

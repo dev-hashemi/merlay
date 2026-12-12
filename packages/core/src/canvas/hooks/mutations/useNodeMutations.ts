@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { useCanvasStore } from '../../store/canvasStore';
+import { useEditorStore, useShapePreferences } from '../../store/canvasStore';
 import { useDiagramAst } from './useDiagramAst';
 import { useNodeStyleMutations } from './useNodeStyleMutations';
 import { MermaidTheme, DiagramNoteDetails, DiagramAccessibility } from '../../../diagrams/common';
@@ -16,6 +16,7 @@ export function useNodeMutations({
   setSelectedNodeId,
   updateSelectedNodeHalo,
 }: UseNodeMutationsOptions) {
+  const useCanvasStore = useEditorStore();
   const { driver, ast, applyMutation } = astHook;
   const m = driver.mutations;
   const anchors = m.anchors;
@@ -36,7 +37,7 @@ export function useNodeMutations({
     (parentId: string) => {
       // Reuse the last applied shape when the driver offers it, so users
       // building e.g. a document flow don't re-pick the shape every sprout.
-      const lastKind = useCanvasStore.getState().lastNodeKind;
+      const lastKind = useShapePreferences.getState().lastNodeKind;
       const reuseKind =
         lastKind && driver.nodeKindOptions.some((o) => o.kind === lastKind)
           ? lastKind
@@ -91,7 +92,7 @@ export function useNodeMutations({
       applyMutation((a) => {
         m.updateNodesKind(a, targets, kind);
       }, specificId || getSelectedNodeId() || undefined);
-      useCanvasStore.getState().pushRecentNodeKind(kind);
+      useShapePreferences.getState().pushRecentNodeKind(kind);
       useCanvasStore.getState().setActiveNodePopover(null);
     },
     [m, applyMutation]
@@ -107,7 +108,7 @@ export function useNodeMutations({
       applyMutation((a) => {
         m.updateNodesKind(a, filtered, kind);
       });
-      useCanvasStore.getState().pushRecentNodeKind(kind);
+      useShapePreferences.getState().pushRecentNodeKind(kind);
       useCanvasStore.getState().setActiveMultiPopover(null);
     },
     [anchors, m, applyMutation]

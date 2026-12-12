@@ -63,16 +63,6 @@ export interface CanvasStoreState {
   editingSubgraphRect: Rect | null;
   editingSubgraphLabel: string;
 
-  // Shape picker memory (preferences, not transient selection)
-  /** Most-recently applied node kinds, newest first (max 3). */
-  recentNodeKinds: string[];
-  /** Last applied node kind; sprouting reuses it when valid for the driver. */
-  lastNodeKind: string | null;
-  /** Node kinds the host renderer failed to render (hidden from picker). */
-  unsupportedShapeKinds: string[];
-  /** Whether the compat probe already ran this session. */
-  shapeCompatProbed: boolean;
-
   // Actions
   setSelectedNodeIds: (ids: Set<string>) => void;
   setSelectedEdgeIds: (ids: Set<string>) => void;
@@ -145,10 +135,22 @@ export interface CanvasStoreState {
   ) => void;
   clearEditing: () => void;
 
-  pushRecentNodeKind: (kind: string) => void;
-  setShapeCompatResult: (unsupportedKinds: string[]) => void;
-
   clearSelection: () => void;
   clearPopovers: () => void;
   resetTransientUiState: () => void;
+}
+
+export interface ShapePreferences {
+  // Shape picker memory (preferences, not transient selection)
+  /** Most-recently applied node kinds, newest first (max 3). */
+  recentNodeKinds: string[];
+  /** Last applied node kind; sprouting reuses it when valid for the driver. */
+  lastNodeKind: string | null;
+  /** Node kinds the host renderer failed to render (hidden from picker). */
+  unsupportedShapeKinds: string[];
+  /** Whether the compat probe already ran this session. */
+  shapeCompatProbed: boolean;
+
+  pushRecentNodeKind: (kind: string) => void;
+  setShapeCompatResult: (unsupportedKinds: string[]) => void;
 }

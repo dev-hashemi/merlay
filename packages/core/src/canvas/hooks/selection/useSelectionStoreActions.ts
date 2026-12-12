@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useCanvasStore } from '../../store/canvasStore';
+import { useEditorStore } from '../../store/canvasStore';
 import {
   ActiveEdgePopover,
   ActiveMultiPopover,
@@ -9,6 +9,7 @@ import {
 } from '../../types';
 
 export function useSelectionStoreActions() {
+  const useCanvasStore = useEditorStore();
   const setSelectedNodeIds = useCallback((ids: Set<string>) => {
     useCanvasStore.getState().setSelectedNodeIds(ids);
   }, []);

@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useCanvasStore } from '../../store/canvasStore';
+import { useEditorStore } from '../../store/canvasStore';
 import { DiagramDriver } from '../../../diagrams/types';
 import { ThemePreset } from '../../constants';
 
@@ -16,6 +16,7 @@ export function useNodeStyleMutations({
   applyMutation,
   getSelectedNodeId,
 }: UseNodeStyleMutationsOptions) {
+  const useCanvasStore = useEditorStore();
   const m = driver.mutations;
 
   const handleApplyNodePreset = useCallback(

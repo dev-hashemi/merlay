@@ -5,7 +5,6 @@ import { createRoot } from 'react-dom/client';
 import { JSDOM } from 'jsdom';
 import mermaid from 'mermaid';
 import { NativeMermaidView } from '../src/canvas/NativeMermaidView';
-import { useCanvasStore } from '../src/canvas/store/canvasStore';
 import { getDriverForCode } from '../src/diagrams/registry';
 
 const initialCode = 'flowchart LR\n    accTitle: Preserve this title\n    %% preserve this comment\n    A[Start]\n    B[Target]\n    C[Next]';
@@ -75,7 +74,9 @@ async function setup(t: TestContext, source = initialCode) {
     await act(async () => {
       const node = canvas.querySelector(`[data-mermaid-node-id="${target}"]`);
       assert.ok(node, 'target is bound by the SVG adapter');
-      useCanvasStore.getState().setConnecting(source);
+      const from = canvas.querySelector(`[data-mermaid-node-id="${source}"]`)!;
+      from.dispatchEvent(new window.PointerEvent('pointerdown', { bubbles: true, pointerType: 'mouse', isPrimary: true }));
+      from.dispatchEvent(new window.PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', isPrimary: true, clientX: 20 }));
       node.dispatchEvent(new window.MouseEvent(event, { bubbles: true }));
     });
   }
@@ -98,7 +99,7 @@ test('a deferred connection keeps the reflowed diagram visible at the same zoom'
   assert.equal(requests.length, 1, 'mount the already validated SVG');
   assert.equal(world.style.transform, 'translate(-80px, 0px) scale(1)');
   assert.equal(world.querySelector(cueSelector)?.previousElementSibling?.id, 'L_A_B_0');
-  assert.equal(useCanvasStore.getState().selectedEdgeIds.size, 0);
+  assert.equal(world.querySelector('.mermaid-edge-selected-clone'), null);
   await retryRender();
   assert.equal(requests[1].code, requests[0].code);
   await act(async () => requests[1].resolve(layout(270, 670, 180, 'A', 'B')));
@@ -279,4 +280,59 @@ test('Initially unsupported diagrams keep their read-only drawer', async (t) => 
   const { canvas } = await setup(t, 'pie\n "Item" : 5');
   await act(async () => canvas.querySelector<HTMLButtonElement>('button[title="Toggle Mermaid Syntax Drawer"]')!.click());
   assert.equal(canvas.querySelector<HTMLTextAreaElement>('.mermaid-code-drawer-textarea')!.readOnly, true);
+});
+
+test('Backspace in an unrelated editable region leaves the diagram alone', async (t) => {
+  const { canvas, requests } = await setup(t);
+  const editor = document.createElement('div');
+  editor.setAttribute('contenteditable', 'true');
+  editor.tabIndex = 0;
+  document.body.appendChild(editor);
+  await act(async () => {
+    canvas.querySelector('[data-mermaid-node-id="A"]')!.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+  });
+  await act(async () => editor.focus());
+  const key = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: 'Backspace' });
+  await act(async () => { editor.dispatchEvent(key); });
+  assert.equal(requests.length, 0);
+  assert.equal(key.defaultPrevented, false);
+});
+
+test('Delete only edits the canvas where the node was selected', async (t) => {
+  const first = await setup(t);
+  const second = document.createElement('div');
+  document.body.appendChild(second);
+  const root = createRoot(second);
+  const edits: string[] = [];
+  try {
+    await act(async () => root.render(createElement(NativeMermaidView, {
+      initialCode: 'flowchart LR\n A[Other] --> B',
+      host: {
+        renderMermaid: async () => initialSvg,
+        notify: () => {},
+        subscribeTheme: () => () => {},
+      },
+      onCodeChange: (code) => edits.push(code),
+    })));
+    const firstNode = first.canvas.querySelector('[data-mermaid-node-id="B"]')!;
+    await act(async () => { firstNode.dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });
+    const target = second.querySelector('[data-mermaid-node-id="A"]')!;
+    await act(async () => { target.dispatchEvent(new window.MouseEvent('click', { bubbles: true })); });
+    await act(async () => {
+      document.activeElement!.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+    });
+    if (first.requests.length) await act(async () => first.requests[0].resolve(changedSvg));
+    assert.deepEqual(first.edits, []);
+    assert.equal(edits.length, 1);
+    // The first canvas must still own its own selection.
+    await act(async () => first.canvas.focus());
+    await act(async () => {
+      document.activeElement!.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Delete', bubbles: true }));
+    });
+    assert.equal(first.requests.length, 1);
+    const driver = getDriverForCode(initialCode);
+    assert.deepEqual([...driver.project(driver.parse(first.requests[0].code)).nodes.keys()], ['A', 'C']);
+  } finally {
+    await act(async () => root.unmount());
+  }
 });

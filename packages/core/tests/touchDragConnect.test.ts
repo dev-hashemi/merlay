@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { useCanvasStore } from '../src/canvas/store/canvasStore';
+import { createCanvasStore } from '../src/canvas/store/canvasStore';
 
 const ROOT = join(import.meta.dirname, '..');
 const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8');
+
+const useCanvasStore = createCanvasStore();
 
 test('Touch drag-connect: canvas root uses Pointer Events (not mouse-only)', () => {
   const view = read('src/canvas/NativeMermaidView.tsx');

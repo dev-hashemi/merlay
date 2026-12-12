@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useCanvasStore } from '../../store/canvasStore';
+import { useEditorStore } from '../../store/canvasStore';
 import { useDiagramAst } from './useDiagramAst';
 import { ThemePreset } from '../../constants';
 
@@ -8,6 +8,7 @@ export interface UseSubgraphMutationsOptions {
 }
 
 export function useSubgraphMutations({ astHook }: UseSubgraphMutationsOptions) {
+  const useCanvasStore = useEditorStore();
   const { driver, ast, displayNodes, displaySubgraphs, applyMutation } = astHook;
   const m = driver.mutations;
 

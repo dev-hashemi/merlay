@@ -10,6 +10,7 @@ import { setupSvgInteractivity } from '../src/canvas/interaction/setupSvgInterac
 import { findNodeEditElement } from '../src/canvas/components/useOverlayDerivedState';
 import { useCanvasCamera } from '../src/canvas/hooks/useCanvasCamera';
 import { useCanvasSelection } from '../src/canvas/hooks/useCanvasSelection';
+import { CanvasStoreContext, createCanvasStore } from '../src/canvas/store/canvasStore';
 
 // Unmodified render() output from the renderer shipped in Obsidian 1.15.0.
 // Fixtures keep the suite offline and add no runtime or development dependency.
@@ -212,7 +213,9 @@ test('Pele selection: selecting a participant highlights its bound SVG elements'
   }
   const root = createRoot(document.createElement('div'));
   try {
-    await act(async () => root.render(createElement(Probe)));
+    await act(async () => root.render(createElement(
+      CanvasStoreContext.Provider, { value: createCanvasStore() }, createElement(Probe)
+    )));
     await act(async () => selection?.setSelectedNodeId('B'));
     assert.equal(h.mount.querySelectorAll('.pele-actor[data-id="B"].mermaid-node-selected').length, 2);
     assert.ok(h.mount.querySelector('.pele-actor[data-id="B"] .mermaid-node-selection-halo'));

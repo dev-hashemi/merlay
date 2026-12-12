@@ -1,5 +1,5 @@
 import { useRef, useCallback, useMemo } from 'react';
-import { useCanvasStore } from '../store/canvasStore';
+import { useEditorStore } from '../store/canvasStore';
 import {
   PopoverPos,
   Rect,
@@ -26,6 +26,7 @@ export function useCanvasSelection({
   getLocalRect,
   displayDirection,
 }: UseCanvasSelectionOptions) {
+  const useCanvasStore = useEditorStore();
   const selectedNodeIds = useCanvasStore((s) => s.selectedNodeIds);
   const selectedEdgeIds = useCanvasStore((s) => s.selectedEdgeIds);
   const selectedSubgraphId = useCanvasStore((s) => s.selectedSubgraphId);

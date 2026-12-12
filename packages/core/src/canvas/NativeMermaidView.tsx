@@ -27,18 +27,28 @@ import { CanvasTopBar } from './components/CanvasTopBar';
 import { CanvasOverlays } from './components/CanvasOverlays';
 import { SelectionMarquee } from './components/SelectionMarquee';
 import { SyntaxDrawer } from './components/SyntaxDrawer';
-import { useCanvasStore } from './store/canvasStore';
+import { CanvasStoreContext, createCanvasStore, useEditorStore, useShapePreferences } from './store/canvasStore';
 import { probeUnsupportedKinds } from '../diagrams/shapeCompat';
 
 export type { NativeMermaidViewProps };
 
-export const NativeMermaidView: React.FC<NativeMermaidViewProps> = ({
+export const NativeMermaidView: React.FC<NativeMermaidViewProps> = (props) => {
+  const [store] = useState(createCanvasStore);
+  return (
+    <CanvasStoreContext.Provider value={store}>
+      <MermaidCanvas {...props} />
+    </CanvasStoreContext.Provider>
+  );
+};
+
+const MermaidCanvas: React.FC<NativeMermaidViewProps> = ({
   host,
   initialCode,
   onCodeChange,
   isFullscreen: externalIsFullscreen,
   onToggleFullscreen,
 }) => {
+  const useCanvasStore = useEditorStore();
   const [code, setCode] = useState<string>(
     initialCode || 'flowchart LR\n    A["Start"] --> B["Process"]\n    B --> C["End"]'
   );
@@ -49,12 +59,6 @@ export const NativeMermaidView: React.FC<NativeMermaidViewProps> = ({
 
   const [isFullscreen, setIsFullscreen] = useState<boolean>(externalIsFullscreen ?? false);
 
-  // Clear any stale selection / hover / connecting state carried over from a
-  // previous diagram when this view instance mounts (e.g. switching diagrams
-  // in a reused VS Code tab remounts the canvas).
-  useEffect(() => {
-    useCanvasStore.getState().resetTransientUiState();
-  }, []);
   const handleToggleFullscreen = onToggleFullscreen
     ? () => {
         onToggleFullscreen();
@@ -135,11 +139,11 @@ export const NativeMermaidView: React.FC<NativeMermaidViewProps> = ({
   useEffect(() => {
     const gated = driver.compatProbeKinds;
     if (!gated || gated.length === 0) return;
-    const state = useCanvasStore.getState();
+    const state = useShapePreferences.getState();
     if (state.shapeCompatProbed) return;
     let cancelled = false;
     probeUnsupportedKinds(host.renderMermaid, gated).then((unsupported) => {
-      if (!cancelled) useCanvasStore.getState().setShapeCompatResult(unsupported);
+      if (!cancelled) useShapePreferences.getState().setShapeCompatResult(unsupported);
     });
     return () => {
       cancelled = true;
@@ -301,6 +305,7 @@ export const NativeMermaidView: React.FC<NativeMermaidViewProps> = ({
     !!selection.selectedSubgraphId;
 
   const { isSpacePressed } = useCanvasShortcuts({
+    containerRef,
     isEditable,
     canEditSource,
     setCursorMode,
@@ -424,6 +429,12 @@ export const NativeMermaidView: React.FC<NativeMermaidViewProps> = ({
         mouse.connectingSourceId ? 'is-connecting' : ''
       } ${connectBlocked ? 'is-drop-blocked' : ''}`}
       ref={containerRef}
+      tabIndex={-1}
+      onClickCapture={(event) => {
+        if (!(event.target as Element).closest('button, input, textarea, select, [contenteditable], .nodrag')) {
+          event.currentTarget.focus({ preventScroll: true });
+        }
+      }}
       onWheel={handleWheel}
       onPointerDown={(e) => {
         activePointersRef.current.set(e.pointerId, {

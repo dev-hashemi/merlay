@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { useCanvasStore } from '../src/canvas/store/canvasStore';
+import { createCanvasStore } from '../src/canvas/store/canvasStore';
 import { getDriver } from '../src/diagrams/registry';
 import { createUnsupportedDiagramDriver } from '../src/diagrams/unsupported/unsupportedDriver';
+
+const useCanvasStore = createCanvasStore();
 
 test('Connection Handle: Canvas store tracks hovered node and geometry for drag handle', () => {
   useCanvasStore.getState().resetTransientUiState();

@@ -1,4 +1,4 @@
-import { useCanvasStore } from '../store/canvasStore';
+import { useEditorStore } from '../store/canvasStore';
 import { useCanvasSelection } from '../hooks/useCanvasSelection';
 import { useDiagramMutations } from '../hooks/useDiagramMutations';
 
@@ -28,6 +28,7 @@ export function useOverlayDerivedState(
   selection: ReturnType<typeof useCanvasSelection>,
   mutations: ReturnType<typeof useDiagramMutations>
 ) {
+  const useCanvasStore = useEditorStore();
   const { selectedNodeId, selectedEdgeId, selectedSubgraphId } = selection;
   const driver = mutations.driver;
   const selectedStarKind = useCanvasStore((s) => s.selectedStarKind);

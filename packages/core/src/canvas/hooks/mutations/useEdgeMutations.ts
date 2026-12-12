@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useCanvasStore } from '../../store/canvasStore';
+import { useEditorStore } from '../../store/canvasStore';
 import { useDiagramAst } from './useDiagramAst';
 import { EdgeThemePreset } from '../../constants';
 import { ArrowType } from '../../../diagrams/viewModel';
@@ -17,6 +17,7 @@ export function useEdgeMutations({
   updateSelectedEdgeHalo,
   setSelectedNodeId,
 }: UseEdgeMutationsOptions) {
+  const useCanvasStore = useEditorStore();
   const { driver, ast, applyMutation } = astHook;
   const m = driver.mutations;
 

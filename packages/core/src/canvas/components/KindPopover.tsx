@@ -15,7 +15,7 @@ import React, { useMemo, useState } from 'react';
 import { MermaidNodeDef } from '../../diagrams/viewModel';
 import { NodeKindOption } from '../../diagrams/types';
 import { PopoverPos } from '../types';
-import { useCanvasStore } from '../store/canvasStore';
+import { useShapePreferences } from '../store/canvasStore';
 import { partitionKindOptions } from './kindPickerModel';
 import { ShapeIcons, StateTypeIcons, UserIcon } from '../icons/Icons';
 
@@ -66,8 +66,8 @@ export const KindPopover: React.FC<KindPopoverProps> = ({
   onClose,
 }) => {
   const [query, setQuery] = useState('');
-  const recentKinds = useCanvasStore((s) => s.recentNodeKinds);
-  const unsupportedKinds = useCanvasStore((s) => s.unsupportedShapeKinds);
+  const recentKinds = useShapePreferences((s) => s.recentNodeKinds);
+  const unsupportedKinds = useShapePreferences((s) => s.unsupportedShapeKinds);
 
   const { searchable, filtered, recents, groups, grouped } = useMemo(
     () => partitionKindOptions(options, query, recentKinds, unsupportedKinds),

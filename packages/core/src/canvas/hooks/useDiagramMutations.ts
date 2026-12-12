@@ -13,7 +13,7 @@
  */
 
 import { useCallback } from 'react';
-import { useCanvasStore } from '../store/canvasStore';
+import { useEditorStore } from '../store/canvasStore';
 import { useDiagramAst } from './mutations/useDiagramAst';
 import { useNodeMutations } from './mutations/useNodeMutations';
 import { useEdgeMutations } from './mutations/useEdgeMutations';
@@ -30,6 +30,7 @@ export interface UseDiagramMutationsOptions {
 }
 
 export function useDiagramMutations(options: UseDiagramMutationsOptions) {
+  const useCanvasStore = useEditorStore();
   const { astHook, updateSelectedNodeHalo = () => {}, updateSelectedEdgeHalo = () => {} } =
     options;
 
