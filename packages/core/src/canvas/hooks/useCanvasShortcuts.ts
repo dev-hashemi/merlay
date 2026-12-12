@@ -3,6 +3,7 @@ import { CursorMode } from '../types';
 
 export interface UseCanvasShortcutsOptions {
   isEditable?: boolean;
+  canEditSource: boolean;
   setCursorMode: (mode: CursorMode) => void;
   handleUndo: () => void;
   handleRedo: () => void;
@@ -22,6 +23,7 @@ export interface UseCanvasShortcutsOptions {
 
 export function useCanvasShortcuts({
   isEditable = true,
+  canEditSource,
   setCursorMode,
   handleUndo,
   handleRedo,
@@ -67,7 +69,7 @@ export function useCanvasShortcuts({
 
       // Hotkey Ctrl+Z (Undo)
       if ((e.ctrlKey || e.metaKey) && !e.shiftKey && (e.key === 'z' || e.key === 'Z') && !isInputActive) {
-        if (!isEditable) return;
+        if (!canEditSource) return;
         e.preventDefault();
         handleUndo();
         return;
@@ -79,7 +81,7 @@ export function useCanvasShortcuts({
         ((e.shiftKey && (e.key === 'z' || e.key === 'Z')) || e.key === 'y' || e.key === 'Y') &&
         !isInputActive
       ) {
-        if (!isEditable) return;
+        if (!canEditSource) return;
         e.preventDefault();
         handleRedo();
         return;
@@ -178,6 +180,8 @@ export function useCanvasShortcuts({
       window.removeEventListener('keyup', handleGlobalKeyUp);
     };
   }, [
+    isEditable,
+    canEditSource,
     setCursorMode,
     handleUndo,
     handleRedo,

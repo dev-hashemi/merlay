@@ -6,7 +6,7 @@
  */
 
 import React, { useRef, useState, useCallback, useMemo, useEffect } from 'react';
-import { detectDiagramType } from '../diagrams/registry';
+import { detectDiagramType, isDiagramSupported } from '../diagrams/registry';
 import { CursorMode, NativeMermaidViewProps } from './types';
 import { useHistory } from './useHistory';
 import { applyDropTargetHalo } from './renderer/selectionHalo';
@@ -125,6 +125,8 @@ export const NativeMermaidView: React.FC<NativeMermaidViewProps> = ({
   });
   const driver = astHook.driver;
   const isEditable = driver.capabilities.editable !== false;
+  // Keep the source editable while a partially typed header disables the visual tools.
+  const canEditSource = isEditable || !initialCode || isDiagramSupported(detectDiagramType(initialCode));
 
   // Probe version-gated shapes (e.g. person/bucket/console/browser need
   // mermaid ≥11.17.0) against the host renderer once per session. Unsupported
@@ -300,6 +302,7 @@ export const NativeMermaidView: React.FC<NativeMermaidViewProps> = ({
 
   const { isSpacePressed } = useCanvasShortcuts({
     isEditable,
+    canEditSource,
     setCursorMode,
     handleUndo,
     handleRedo,
@@ -626,10 +629,10 @@ export const NativeMermaidView: React.FC<NativeMermaidViewProps> = ({
         isOpen={showCodeDrawer}
         code={code}
         syntaxError={mutations.syntaxError}
-        readOnly={!isEditable}
+        readOnly={!canEditSource}
         onClose={() => setShowCodeDrawer(false)}
         onChangeCode={(newCode) => {
-          if (!isEditable) return;
+          if (!canEditSource) return;
           astHook.cancelVisualEdits();
           setCode(newCode);
           onCodeChange(newCode, code);

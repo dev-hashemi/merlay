@@ -243,16 +243,40 @@ test('the added edge halo expires while the bound edge remains', async (t) => {
 test('Drawer edits, undo and redo each report the source they replace', async (t) => {
   const { canvas, bases, edits } = await setup(t);
   const { Simulate } = await import('react-dom/test-utils');
-  await act(async () => { useCanvasStore.getState().setShowCodeDrawer(true); });
+  await act(async () => { canvas.querySelector<HTMLButtonElement>('button[title="Toggle Mermaid Syntax Drawer"]')!.click(); });
   const drawer = canvas.querySelector<HTMLTextAreaElement>('.mermaid-code-drawer-textarea')!;
   const changed = initialCode.replace('Start', 'Changed');
   await act(async () => {
     drawer.value = changed;
     Simulate.change(drawer);
   });
-  await act(async () => { useCanvasStore.getState().setShowCodeDrawer(false); });
+  await act(async () => { canvas.querySelector<HTMLButtonElement>('.mermaid-code-close-btn')!.click(); });
   await act(async () => canvas.querySelector<HTMLButtonElement>('button[title^="Undo"]')!.click());
   await act(async () => canvas.querySelector<HTMLButtonElement>('button[title^="Redo"]')!.click());
   assert.deepEqual(edits, [changed, initialCode, changed]);
   assert.deepEqual(bases, [initialCode, changed, initialCode]);
+});
+
+test('A header typo can be fixed in the drawer and undone after closing it', async (t) => {
+  const { canvas, edits } = await setup(t);
+  const { Simulate } = await import('react-dom/test-utils');
+  await act(async () => canvas.querySelector<HTMLButtonElement>('button[title="Toggle Mermaid Syntax Drawer"]')!.click());
+  const drawer = canvas.querySelector<HTMLTextAreaElement>('.mermaid-code-drawer-textarea')!;
+  for (const value of [initialCode.slice(1), initialCode, '']) {
+    await act(async () => {
+      drawer.value = value;
+      Simulate.change(drawer);
+    });
+    assert.equal(drawer.readOnly, false);
+    assert.equal(edits.at(-1), value);
+  }
+  await act(async () => canvas.querySelector<HTMLButtonElement>('.mermaid-code-close-btn')!.click());
+  await act(async () => canvas.querySelector<HTMLButtonElement>('button[title^="Undo"]')!.click());
+  assert.equal(edits.at(-1), initialCode);
+});
+
+test('Initially unsupported diagrams keep their read-only drawer', async (t) => {
+  const { canvas } = await setup(t, 'pie\n "Item" : 5');
+  await act(async () => canvas.querySelector<HTMLButtonElement>('button[title="Toggle Mermaid Syntax Drawer"]')!.click());
+  assert.equal(canvas.querySelector<HTMLTextAreaElement>('.mermaid-code-drawer-textarea')!.readOnly, true);
 });

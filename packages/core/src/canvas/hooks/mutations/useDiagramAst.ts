@@ -88,11 +88,17 @@ export function useDiagramAst({
       setSyntaxError(null);
     } catch (err: unknown) {
       committed.current = { code, ast: null };
+      setAst(null);
       setSyntaxError(err instanceof Error ? err.message : 'Syntax Error');
     }
   }, [code, driver, cancelVisualEdits]);
 
-  const canvasAst = useMemo(() => ast ?? driver.createEmpty(), [ast, driver]);
+  // The header can change drivers one render before the layout effect parses
+  // the new source. Never give the new driver the previous diagram's AST.
+  const canvasAst = useMemo(
+    () => code === committed.current.code && ast !== null ? ast : driver.createEmpty(),
+    [ast, code, driver]
+  );
 
   // Projected view-model for the canvas overlays (read-only)
   const projection = useMemo(() => {

@@ -143,7 +143,7 @@ export const CanvasTopBar: React.FC<CanvasTopBarProps> = ({
         )}
 
         {/* Undo / Redo */}
-        {isEditable && (
+        {(isEditable || canUndo || canRedo) && (
           <>
             <button
               type="button"
