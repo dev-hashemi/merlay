@@ -87,9 +87,7 @@ export class MermaidBlockModal extends Modal {
       this.saveTimeout = null;
     }
 
-    if (this.latestCode !== this.initialCode) {
-      this.enqueueSave();
-    }
+    this.enqueueSave();
 
     if (this.root) {
       this.root.unmount();
@@ -116,6 +114,8 @@ export class MermaidBlockModal extends Modal {
   }
 
   private async writeCodeToNote(codeToSave: string): Promise<void> {
+    // Earlier writes can change the saved baseline after Undo and close.
+    if (codeToSave.trim() === this.initialCode) return;
     try {
       const file = this.app.vault.getAbstractFileByPath(this.filePath);
       if (!(file instanceof TFile)) throw new Error('The note was moved or deleted.');
