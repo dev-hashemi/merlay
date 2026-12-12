@@ -43,6 +43,7 @@ export function parseMermaidSequenceDiagram(input: string): MermaidSequenceAST {
 
       case 'AUTONUMBER':
         ast.autonumber = true;
+        ast.autonumberParams = token.value.slice('autonumber'.length).trim() || undefined;
         break;
 
       case 'DIRECTIVE':

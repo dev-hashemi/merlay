@@ -107,22 +107,40 @@ export function tokenizeSequenceDiagram(input: string): SequenceToken[] {
       continue;
     }
 
+    // Mermaid accepts semicolons between statements. Keep escaped entities
+    // such as #59; and the remainder of a comment on the same line.
+    let start = 0;
+    for (const match of rawLine.matchAll(/%%.*|#\w+;|;/g)) {
+      if (match[0] !== ';') continue;
+      tokenizeStatement(rawLine.slice(start, match.index), idx);
+      start = match.index + 1;
+    }
+    tokenizeStatement(rawLine.slice(start), idx);
+  }
+
+  tokens.push({ type: 'EOF', value: '', line: lines.length });
+  return tokens;
+
+  function tokenizeStatement(rawLine: string, idx: number): void {
+    const trimmed = rawLine.trim();
+    if (!trimmed) return;
+
     // 4. Header
     if (/^sequenceDiagram\b/i.test(trimmed)) {
       tokens.push({ type: 'HEADER', value: trimmed, line: idx });
-      continue;
+      return;
     }
 
     // 5. Autonumber
     if (/^autonumber\b/i.test(trimmed)) {
       tokens.push({ type: 'AUTONUMBER', value: trimmed, line: idx });
-      continue;
+      return;
     }
 
     // 6. Directives
     if (/^(accTitle|accDescr|title)\b/i.test(trimmed)) {
       tokens.push({ type: 'DIRECTIVE', value: rawLine, line: idx });
-      continue;
+      return;
     }
 
     // 7. Box Start
@@ -135,7 +153,7 @@ export function tokenizeSequenceDiagram(input: string): SequenceToken[] {
         line: idx,
         box: boxParsed,
       });
-      continue;
+      return;
     }
 
     // 8. Box End
@@ -146,7 +164,7 @@ export function tokenizeSequenceDiagram(input: string): SequenceToken[] {
         value: trimmed,
         line: idx,
       });
-      continue;
+      return;
     }
 
     // 9. Participant or Actor
@@ -158,7 +176,7 @@ export function tokenizeSequenceDiagram(input: string): SequenceToken[] {
         line: idx,
         participant: partParsed,
       });
-      continue;
+      return;
     }
 
     // 10. Message line
@@ -170,7 +188,7 @@ export function tokenizeSequenceDiagram(input: string): SequenceToken[] {
         line: idx,
         message: msgParsed,
       });
-      continue;
+      return;
     }
 
     // 11. Raw Line (notes, activations, loops, alts, links, etc.)
@@ -181,6 +199,4 @@ export function tokenizeSequenceDiagram(input: string): SequenceToken[] {
     });
   }
 
-  tokens.push({ type: 'EOF', value: '', line: lines.length });
-  return tokens;
 }

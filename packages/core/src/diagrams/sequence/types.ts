@@ -3,6 +3,8 @@
  */
 
 export type SequenceArrowType =
+  | 'solid_bidirectional'  // <<->>
+  | 'dotted_bidirectional' // <<-->>
   | 'solid_arrow'   // ->>
   | 'dotted_arrow'  // -->>
   | 'solid_open'   // ->
@@ -62,6 +64,7 @@ export interface MermaidSequenceAST {
   diagramType: 'sequenceDiagram';
   frontmatter?: string;
   autonumber?: boolean;
+  autonumberParams?: string;
   directives: string[];
   participants: Map<string, SequenceParticipantDef>;
   messages: SequenceMessageDef[];

@@ -154,3 +154,35 @@ test('Sequence Preservation: link statements survive visual edits verbatim', () 
   const reparsed = driver.parse(serialized);
   assert.strictEqual(driver.serialize(reparsed), serialized);
 });
+
+test('Numbering a single-line sequence keeps both messages', () => {
+  const source = 'sequenceDiagram;A->>B: Hello;B->>A: OK';
+  const ast = driver.clone(driver.parse(source));
+  driver.mutations.setAutonumbered!(ast, true);
+  const output = driver.serialize(ast);
+  assert.match(output, /A->>B:\s*Hello/);
+  assert.match(output, /B->>A:\s*OK/);
+});
+
+for (const arrow of ['<<-->>', '<<->>']) {
+  test(`Renaming a participant keeps ${arrow} bidirectional`, () => {
+    const ast = driver.clone(driver.parse(`sequenceDiagram\nA${arrow}B: ping`));
+    driver.mutations.updateNodeLabel(ast, 'B', 'Renamed');
+    assert.ok(driver.serialize(ast).includes(arrow));
+  });
+}
+
+test('Renaming a participant keeps the autonumber start and step', () => {
+  const ast = driver.clone(driver.parse('sequenceDiagram\n    autonumber 10 5\n    A->>B: ping'));
+  driver.mutations.updateNodeLabel(ast, 'B', 'Renamed');
+  assert.match(driver.serialize(ast), /autonumber 10 5/);
+});
+
+test('Sequence separators leave entities and comments intact', () => {
+  const source = 'sequenceDiagram\n%% keep; this\nA->>B: one#59;two;B-->>A: three';
+  const ast = driver.clone(driver.parse(source));
+  driver.mutations.setAutonumbered!(ast, true);
+  const output = driver.serialize(ast);
+  assert.ok(output.includes('%% keep; this'));
+  assert.deepEqual(driver.parse(output).messages.map(m => m.label), ['one#59;two', 'three']);
+});

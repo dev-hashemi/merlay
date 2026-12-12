@@ -5,8 +5,8 @@
 import { SequenceArrowType, SequenceParticipantKind } from './types';
 
 export const SEQUENCE_ARROWS: Array<{ token: string; type: SequenceArrowType }> = [
-  { token: '<<-->>', type: 'solid_arrow' },
-  { token: '<<->>', type: 'solid_arrow' },
+  { token: '<<-->>', type: 'dotted_bidirectional' },
+  { token: '<<->>', type: 'solid_bidirectional' },
   { token: '-->>', type: 'dotted_arrow' },
   { token: '->>', type: 'solid_arrow' },
   { token: '-->', type: 'dotted_open' },

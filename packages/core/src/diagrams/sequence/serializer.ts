@@ -7,29 +7,11 @@ import {
   SequenceArrowType,
   SequenceParticipantDef,
 } from './types';
+import { SEQUENCE_ARROWS } from './lineParsers';
 import { emitFrontmatter, emitDirectives } from '../common/diagramHeader';
 
 export function arrowToToken(arrow: SequenceArrowType): string {
-  switch (arrow) {
-    case 'solid_arrow':
-      return '->>';
-    case 'dotted_arrow':
-      return '-->>';
-    case 'solid_open':
-      return '->';
-    case 'dotted_open':
-      return '-->';
-    case 'solid_cross':
-      return '-x';
-    case 'dotted_cross':
-      return '--x';
-    case 'solid_async':
-      return '-)';
-    case 'dotted_async':
-      return '--)';
-    default:
-      return '->>';
-  }
+  return SEQUENCE_ARROWS.find(entry => entry.type === arrow)?.token ?? '->>';
 }
 
 export function escapeParticipantId(id: string): string {
@@ -74,7 +56,7 @@ export function serializeMermaidSequenceDiagram(ast: MermaidSequenceAST): string
 
   // 3. Autonumber
   if (ast.autonumber) {
-    lines.push('    autonumber');
+    lines.push(ast.autonumberParams ? `    autonumber ${ast.autonumberParams}` : '    autonumber');
   }
 
   // 4. Directives (accTitle, accDescr, title)

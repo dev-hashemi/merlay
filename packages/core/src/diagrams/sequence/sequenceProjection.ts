@@ -21,6 +21,10 @@ import { isFrameStart } from './mutations/frameMutations';
 
 export function sequenceArrowToViewModel(arrow: SequenceArrowType): ArrowType {
   switch (arrow) {
+    case 'solid_bidirectional':
+      return 'bidirectional';
+    case 'dotted_bidirectional':
+      return 'dotted_bidirectional';
     case 'dotted_arrow':
       return 'dotted';
     case 'solid_open':
@@ -72,6 +76,7 @@ export function cloneSequenceAst(ast: MermaidSequenceAST): MermaidSequenceAST {
     diagramType: ast.diagramType,
     frontmatter: ast.frontmatter,
     autonumber: ast.autonumber,
+    autonumberParams: ast.autonumberParams,
     directives: [...ast.directives],
     participants,
     messages,
