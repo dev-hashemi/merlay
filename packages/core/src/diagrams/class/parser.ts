@@ -2,6 +2,7 @@
  * Mermaid Class Diagram Tolerant Parser
  */
 
+import { parseClickLink } from '../nodeLinks';
 import { splitFrontmatter } from '../common/diagramHeader';
 import { parseClassLine, parseMemberLine } from './lexer';
 import {
@@ -244,8 +245,10 @@ export function parseMermaidClassDiagram(input: string): MermaidClassAST {
 
       case 'raw':
       default: {
+        const link = parseClickLink(trimmed);
         ast.rawLines.push({
           raw: trimmed,
+          beforeTarget: link !== null && !ast.classes.has(link.nodeId),
           namespaceId: currentNamespace || undefined,
           order,
         });

@@ -2,6 +2,7 @@
  * Mermaid Class Diagram Clean Serializer
  */
 
+import { parseClickLink } from '../nodeLinks';
 import { emitFrontmatter, emitDirectives } from '../common/diagramHeader';
 import { ClassNode, MermaidClassAST } from './types';
 
@@ -60,8 +61,11 @@ export function serializeMermaidClassDiagram(ast: MermaidClassAST): string {
 
   // 4. Diagram-level raw lines (e.g. comments, accTitle)
   const topRawLines = ast.rawLines.filter((r) => !r.namespaceId);
+  // Mermaid only attaches a link if its class has already been declared.
+  const links: string[] = [];
   for (const raw of topRawLines) {
-    lines.push(`    ${raw.raw}`);
+    if (!raw.beforeTarget && parseClickLink(raw.raw)) links.push(`    ${raw.raw}`);
+    else lines.push(`    ${raw.raw}`);
   }
 
   // Set of classes serialized inside namespaces
@@ -100,6 +104,8 @@ export function serializeMermaidClassDiagram(ast: MermaidClassAST): string {
       lines.push(...serializeClassBlock(cls, '    '));
     }
   }
+
+  lines.push(...links);
 
   // 7. Relationships
   for (const rel of ast.relationships) {

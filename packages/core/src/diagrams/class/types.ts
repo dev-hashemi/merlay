@@ -52,6 +52,7 @@ export interface ClassStyleDef {
 
 export interface RawLineEntry {
   raw: string;
+  beforeTarget?: boolean;
   namespaceId?: string;
   order: number;
 }

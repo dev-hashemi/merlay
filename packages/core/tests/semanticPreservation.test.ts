@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import type { FlowDB } from 'mermaid/dist/diagrams/flowchart/flowDb.js';
+import type { ClassDB } from 'mermaid/dist/diagrams/class/classDb.js';
 import type { SequenceDB } from 'mermaid/dist/diagrams/sequence/sequenceDb.js';
 import { getDriverForCode } from '../src/diagrams/registry';
 
@@ -99,4 +100,29 @@ test('changing the shape cannot silently remove multiple state descriptions', ()
   const ast = driver.parse(states);
   assert.throws(() => driver.mutations.updateNodeKind(ast, 'Ready', 'choice'), /description/i);
   assert.match(driver.serialize(ast), /Wait for user[\s\S]*Start service/);
+});
+
+async function classDetails(code: string) {
+  const db = await database(code) as ClassDB;
+  const user = db.getClasses().get('User')!;
+  return [user.label, user.link];
+}
+
+for (const body of [
+  'class User\nlink User "https://example.org"',
+  'link User "https://example.org"\nclass User',
+  'class User\nclick User href "https://example.org"',
+]) {
+  test('class link keeps its original effect in ' + body.replace('\n', ' / '), async () => {
+    const source = 'classDiagram\n' + body;
+    await checkEdit(source, source.replace('class User', 'class User["Renamed"]'), classDetails, 'User');
+  });
+}
+
+test('adding a link visually creates an active class link', async () => {
+  const source = 'classDiagram\nclass User';
+  const driver = getDriverForCode(source);
+  const ast = driver.parse(source);
+  driver.mutations.setNodeLink!(ast, 'User', { url: 'https://example.org' });
+  assert.deepEqual(await classDetails(driver.serialize(ast)), ['User', 'https://example.org/']);
 });
