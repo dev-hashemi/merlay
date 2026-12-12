@@ -632,7 +632,7 @@ export const NativeMermaidView: React.FC<NativeMermaidViewProps> = ({
           if (!isEditable) return;
           astHook.cancelVisualEdits();
           setCode(newCode);
-          onCodeChange(newCode);
+          onCodeChange(newCode, code);
         }}
       />
     </div>

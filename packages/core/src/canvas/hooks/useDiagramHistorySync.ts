@@ -5,7 +5,7 @@ export interface UseDiagramHistorySyncProps {
   initialCode?: string;
   code: string;
   setCode: (code: string) => void;
-  onCodeChange: (code: string) => void;
+  onCodeChange: (code: string, baseCode: string) => void;
   showCodeDrawer: boolean;
   pushHistoryState: (code: string) => void;
   undoHistory: () => string | null;
@@ -84,7 +84,7 @@ export function useDiagramHistorySync({
     if (prevCode === null) return;
     setCode(prevCode);
     setSyntaxError(null);
-    onCodeChange(prevCode);
+    onCodeChange(prevCode, codeRef.current);
     resetTransientUiState();
   }, [cancelVisualEdits, undoHistory, setCode, setSyntaxError, onCodeChange, resetTransientUiState]);
 
@@ -94,7 +94,7 @@ export function useDiagramHistorySync({
     if (nextCode === null) return;
     setCode(nextCode);
     setSyntaxError(null);
-    onCodeChange(nextCode);
+    onCodeChange(nextCode, codeRef.current);
     resetTransientUiState();
   }, [cancelVisualEdits, redoHistory, setCode, setSyntaxError, onCodeChange, resetTransientUiState]);
 

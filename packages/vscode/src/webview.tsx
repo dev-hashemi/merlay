@@ -5,7 +5,7 @@ import {
   renderMermaidWithNpm,
   type HostAdapter,
 } from '@merlay/core';
-import type { HostToWebviewMessage, WebviewToHostMessage } from './protocol';
+import { normalizeSource, type HostToWebviewMessage, type WebviewToHostMessage } from './protocol';
 
 interface VsCodeApi {
   postMessage: (message: WebviewToHostMessage) => void;
@@ -66,7 +66,7 @@ function MerlayWebviewApp(): React.ReactElement {
         const prev = sourceRef.current;
         // Echo guard: identical code (up to surrounding whitespace) is a no-op so
         // our own write-back round-trips keep canvas history and camera.
-        if (prev?.bindingId === message.bindingId && prev.code.trim() === message.code.trim()) {
+        if (prev?.bindingId === message.bindingId && normalizeSource(prev.code) === normalizeSource(message.code)) {
           return;
         }
         // A genuine change (e.g. switching to another diagram in the same tab):
@@ -87,14 +87,14 @@ function MerlayWebviewApp(): React.ReactElement {
   }, []);
 
   const bindingId = source?.bindingId;
-  const handleCodeChange = React.useCallback((code: string, baseCode?: string) => {
+  const handleCodeChange = React.useCallback((code: string, baseCode: string) => {
     const current = sourceRef.current;
     if (!current || current.bindingId !== bindingId) return;
     sourceRef.current = { code, bindingId };
     // The canvas shows a starter diagram when the underlying document is empty.
-    if (baseCode !== undefined && current.code === '') baseCode = current.code;
+    if (source?.code === '' && current.code === '') baseCode = '';
     apiRef.current?.postMessage({ type: 'merlay/codeChange', bindingId, code, baseCode });
-  }, [bindingId]);
+  }, [bindingId, source]);
 
   if (source === null) {
     return <div className="merlay-webview-loading">Loading diagram…</div>;

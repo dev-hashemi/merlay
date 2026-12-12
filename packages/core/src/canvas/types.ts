@@ -55,7 +55,7 @@ export interface PopoverPos {
 export interface NativeMermaidViewProps {
   host: HostAdapter;
   initialCode: string;
-  onCodeChange: (newCode: string, visualEditBase?: string) => void;
+  onCodeChange: (newCode: string, baseCode: string) => void;
   onClose?: () => void;
   isFullscreen?: boolean;
   onToggleFullscreen?: () => void;

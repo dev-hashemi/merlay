@@ -7,7 +7,7 @@
 
 import * as vscode from 'vscode';
 import { getWebviewHtml } from './webviewHtml';
-import type { HostToWebviewMessage, WebviewToHostMessage } from './protocol';
+import { normalizeSource, type HostToWebviewMessage, type WebviewToHostMessage } from './protocol';
 
 export interface VisualSource {
   readCode(): string;
@@ -51,6 +51,7 @@ export function attachVisualPanel(
   let saveChain = Promise.resolve();
   let pendingWrites = 0;
   let unsavedCode: string | undefined;
+  let failedWrite: { code: string; base: string } | undefined;
   let recoveredCode: string | undefined;
   let disposed = false;
   const post = (message: HostToWebviewMessage): void => {
@@ -94,10 +95,18 @@ export function attachVisualPanel(
       pendingWrites++;
       saveChain = saveChain.then(async () => {
         try {
-          if (message.baseCode !== undefined && source.readCode().trim() !== message.baseCode.trim()) {
+          if (typeof message.baseCode !== 'string') throw new Error('Missing diagram source.');
+          const current = normalizeSource(source.readCode());
+          const base = normalizeSource(message.baseCode);
+          // A queued edit can build on a failed write only if the original
+          // source is still intact (e.g. text outside the fence changed).
+          const retry = failedWrite?.code === base && failedWrite.base === current;
+          if (current !== base && !retry) {
             throw new Error('The diagram changed outside the visual editor.');
           }
+          failedWrite = { code: normalizeSource(message.code), base: current };
           await source.writeCode(message.code);
+          failedWrite = undefined;
           if (pendingWrites === 1) unsavedCode = undefined;
         } catch (error: unknown) {
           void reportSaveError(error);

@@ -41,6 +41,7 @@ async function setup(t: TestContext, source = initialCode) {
   };
   const requests: { code: string; resolve: (svg: string) => void; reject: (error: Error) => void }[] = [];
   const edits: string[] = [];
+  const bases: (string | undefined)[] = [];
   const notices: string[] = [];
   const root = createRoot(document.querySelector('#root')!);
   let closed = false;
@@ -65,7 +66,7 @@ async function setup(t: TestContext, source = initialCode) {
       notify: (message) => notices.push(message),
       subscribeTheme: () => () => {},
     },
-    onCodeChange: (code) => edits.push(code),
+    onCodeChange: (code, base) => { edits.push(code); bases.push(base); },
   })));
   await render();
   const canvas = document.querySelector<HTMLElement>('.mermaid-native-editor-root')!;
@@ -78,7 +79,7 @@ async function setup(t: TestContext, source = initialCode) {
       node.dispatchEvent(new window.MouseEvent(event, { bubbles: true }));
     });
   }
-  return { canvas, world, requests, edits, notices, drop, close, retryRender: render };
+  return { canvas, world, requests, edits, bases, notices, drop, close, retryRender: render };
 }
 
 test('a deferred connection keeps the reflowed diagram visible at the same zoom', async (t) => {
@@ -238,4 +239,20 @@ test('the added edge halo expires while the bound edge remains', async (t) => {
   await new Promise((resolve) => setTimeout(resolve, 1050));
   assert.equal(world.querySelector(cueSelector), null);
   assert.ok(world.querySelector('#L_A_B_0[data-mermaid-edge-id]'));
+});
+test('Drawer edits, undo and redo each report the source they replace', async (t) => {
+  const { canvas, bases, edits } = await setup(t);
+  const { Simulate } = await import('react-dom/test-utils');
+  await act(async () => { useCanvasStore.getState().setShowCodeDrawer(true); });
+  const drawer = canvas.querySelector<HTMLTextAreaElement>('.mermaid-code-drawer-textarea')!;
+  const changed = initialCode.replace('Start', 'Changed');
+  await act(async () => {
+    drawer.value = changed;
+    Simulate.change(drawer);
+  });
+  await act(async () => { useCanvasStore.getState().setShowCodeDrawer(false); });
+  await act(async () => canvas.querySelector<HTMLButtonElement>('button[title^="Undo"]')!.click());
+  await act(async () => canvas.querySelector<HTMLButtonElement>('button[title^="Redo"]')!.click());
+  assert.deepEqual(edits, [changed, initialCode, changed]);
+  assert.deepEqual(bases, [initialCode, changed, initialCode]);
 });

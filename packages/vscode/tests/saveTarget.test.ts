@@ -18,6 +18,7 @@ async function open(documentText: string, line: number, standalone = false) {
   let text = documentText;
   let version = 0;
   let onMessage: Listener = () => {};
+  let canvasCode = '';
   let activeBindingId: number | undefined;
   let onDocumentChange: () => void = () => {};
   let onDispose: () => void = () => {};
@@ -48,6 +49,7 @@ async function open(documentText: string, line: number, standalone = false) {
       onDidReceiveMessage(listener: Listener) { onMessage = listener; return disposable; },
       postMessage(message: Message) {
         if (message.bindingId !== undefined) activeBindingId = message.bindingId;
+        if (message.code !== undefined) canvasCode = message.code;
         messages.push(message);
       },
     },
@@ -113,7 +115,11 @@ async function open(documentText: string, line: number, standalone = false) {
   messages.length = 0;
   const flush = () => new Promise<void>((done) => setImmediate(done));
   return {
-    send: (code: string) => onMessage({ type: 'merlay/codeChange', code, bindingId: activeBindingId }),
+    send(code: string) {
+      onMessage({ type: 'merlay/codeChange', code, baseCode: canvasCode, bindingId: activeBindingId });
+      canvasCode = code;
+    },
+    sendWithoutBase: (code: string) => onMessage({ type: 'merlay/codeChange', code, bindingId: activeBindingId }),
     sendVisual: (code: string, baseCode: string, bindingId: number | undefined) =>
       onMessage({ type: 'merlay/codeChange', code, baseCode, bindingId }),
     ready: () => onMessage({ type: 'merlay/ready' }),
@@ -295,4 +301,26 @@ test('A delayed visual edit cannot replace the surviving duplicate', async () =>
   await session.flush();
   assert.equal(session.text, block);
   assert.equal(session.applied, 0);
+});
+
+for (const standalone of [true, false]) {
+  test(`Reject stale drawer writes after an external edit in a ${standalone ? 'file' : 'fence'}`, async () => {
+    const source = standalone ? code : block;
+    const session = await open(source, 0, standalone);
+    const external = source.replace('A-->B', 'A-->External');
+    session.change(external);
+    // Reject delayed messages from older webviews that omit the baseline.
+    session.sendWithoutBase('flowchart LR\nA-->Stale');
+    await session.flush();
+    assert.equal(session.text, external);
+    assert.equal(session.applied, 0);
+  });
+}
+
+test('Queued drawer edits tolerate VS Code normalizing line endings', async () => {
+  const session = await open(code.replace('\n', '\r\n'), 0, true);
+  session.ready();
+  session.sendVisual('flowchart LR\nA-->Changed', code, session.messages.at(-1)?.bindingId);
+  await session.flush();
+  assert.equal(session.applied, 1);
 });
