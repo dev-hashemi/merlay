@@ -7,6 +7,7 @@
 import { useState, useCallback, useMemo, useLayoutEffect, useRef } from 'react';
 import { MermaidEdgeDef, MermaidNodeDef, MermaidSubgraphDef } from '../../../diagrams/viewModel';
 import { ConnectionContext, SupportedDiagramType, UnsafeVisualEditError } from '../../../diagrams/types';
+import { preserveUnchangedBody } from '../../../diagrams/common/diagramHeader';
 import { getDriverOrDefault } from '../../../diagrams/registry';
 import type { ConnectionCameraTarget, ConnectionCue } from '../../types';
 import type { HostAdapter } from '../../../platform/types';
@@ -145,8 +146,11 @@ export function useDiagramAst({
             const nextAst = driver.clone(base.ast);
             const result = request.mutate(nextAst);
             if (connection && typeof result !== 'string') continue;
-            const nextCode = driver.serialize(nextAst, edgeOrder);
-            if (nextCode === base.code || nextCode === driver.serialize(base.ast)) continue;
+            const serialized = driver.serialize(nextAst, edgeOrder);
+            const baseline = driver.serialize(base.ast);
+            if (serialized === baseline) continue;
+            const nextCode = preserveUnchangedBody(base.code, baseline, serialized);
+            if (nextCode === base.code) continue;
             const svg = requireDiagramSvg(await host.renderMermaid(nextCode));
             candidate = { ast: nextAst, code: nextCode, result, svg };
           } catch (error) {

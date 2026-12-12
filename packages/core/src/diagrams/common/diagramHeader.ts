@@ -13,6 +13,8 @@ export * from './diagramTitle';
 export interface SplitFrontmatterResult {
   /** Inner YAML lines (without the `---` delimiters), if a leading block exists. */
   frontmatter?: string;
+  /** Zero-based line range including delimiters, with an exclusive end. */
+  frontmatterRange?: { start: number; end: number };
   /** Extracted leading directives (e.g. `%%{init: ...}%%`), preserved verbatim. */
   directives?: string[];
   /** Original input with only the frontmatter and leading directive blocks removed (comments kept). */
@@ -36,6 +38,7 @@ export function splitFrontmatter(input: string): SplitFrontmatterResult {
   const lines = input.split('\n');
   const removedLineIndices = new Set<number>();
   let frontmatter: string | undefined = undefined;
+  let frontmatterRange: SplitFrontmatterResult['frontmatterRange'];
   const directives: string[] = [];
 
   let i = 0;
@@ -85,6 +88,7 @@ export function splitFrontmatter(input: string): SplitFrontmatterResult {
         }
       }
       if (fmEnd !== -1) {
+        frontmatterRange = { start: i, end: fmEnd + 1 };
         frontmatter = lines.slice(i + 1, fmEnd).join('\n');
         for (let k = i; k <= fmEnd; k++) {
           removedLineIndices.add(k);
@@ -105,9 +109,28 @@ export function splitFrontmatter(input: string): SplitFrontmatterResult {
 
   return {
     frontmatter,
+    frontmatterRange,
     directives: directives.length > 0 ? directives : undefined,
     body,
   };
+}
+
+/** If only the emitted YAML changed, reuse every other byte of the source.
+ * All serializers emit YAML first, even when the input had leading comments.
+ */
+export function preserveUnchangedBody(source: string, baseline: string, edited: string): string {
+  const header = /^---\n[\s\S]*?\n---\n/;
+  const before = header.exec(baseline)?.[0] ?? '';
+  const after = header.exec(edited)?.[0] ?? '';
+  if (before === after || baseline.slice(before.length) !== edited.slice(after.length)) {
+    return edited;
+  }
+
+  const range = splitFrontmatter(source).frontmatterRange;
+  const lines = source.split('\n');
+  const prefix = range?.start ? lines.slice(0, range.start).join('\n') + '\n' : '';
+  const newline = source.includes('\r\n') ? '\r\n' : '\n';
+  return prefix + after.replace(/\r?\n/g, newline) + lines.slice(range?.end ?? 0).join('\n');
 }
 
 /**

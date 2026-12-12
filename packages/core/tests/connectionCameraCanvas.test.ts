@@ -336,3 +336,33 @@ test('Delete only edits the canvas where the node was selected', async (t) => {
     await act(async () => root.unmount());
   }
 });
+
+test('theme changes leave the authored body byte-for-byte intact across queued edits', async t => {
+  const body = '%% preserve this comment\r\nflowchart LR\r\n A-->B  \r\n';
+  const { canvas, requests, edits } = await setup(t, body);
+  async function theme(label: string) {
+    await act(async () => canvas.querySelector<HTMLButtonElement>('[title^="Diagram Theme"]')!.click());
+    const button = [...canvas.querySelectorAll<HTMLButtonElement>('.mermaid-theme-item')]
+      .find(item => item.querySelector('.mermaid-theme-label')?.textContent === label);
+    assert.ok(button);
+    await act(async () => button.click());
+  }
+  await theme('Dark');
+  await theme('Forest');
+  await act(async () => requests[0].resolve(initialSvg));
+  await act(async () => requests[1].resolve(initialSvg));
+  assert.deepEqual(edits, ['dark', 'forest'].map(name =>
+    `---\r\nconfig:\r\n  theme: ${name}\r\n---\r\n${body}`));
+  await theme('Auto (System)');
+  assert.equal(edits.at(-1), body);
+});
+
+test('a theme update keeps existing YAML, directives and compact diagram syntax', async t => {
+  const source = '---\ntitle: Authored\nconfig:\n  theme: forest\n  look: classic\n---\n' +
+    '%%{init: {"sequence":{"mirrorActors":false}}}%%\n%% preserve this comment\nsequenceDiagram;A->>B: Ping';
+  const { canvas, requests, edits } = await setup(t, source);
+  await act(async () => canvas.querySelector<HTMLButtonElement>('[title^="Diagram Theme"]')!.click());
+  await act(async () => canvas.querySelector<HTMLButtonElement>('.mermaid-theme-item[title^="High-contrast"]')!.click());
+  await act(async () => requests[0].resolve(initialSvg));
+  assert.deepEqual(edits, [source.replace('theme: forest', 'theme: dark')]);
+});
