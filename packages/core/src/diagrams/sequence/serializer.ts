@@ -83,12 +83,15 @@ export function serializeMermaidSequenceDiagram(ast: MermaidSequenceAST): string
     lines.push('    end');
   }
 
-  // Explicit top-level participants (or actors, or participants with custom labels)
+  // Declarations precede all messages. Declare earlier implicit participants
+  // too, so adding a label to B in A->>B cannot move B to the left of A.
+  const pending: string[] = [];
   for (const p of ast.participants.values()) {
     if (emittedParticipants.has(p.id)) continue;
+    pending.push(`    ${formatParticipant(p)}`);
     if (p.explicit || p.kind === 'actor' || (p.label && p.label !== p.id)) {
-      lines.push(`    ${formatParticipant(p)}`);
-      emittedParticipants.add(p.id);
+      lines.push(...pending);
+      pending.length = 0;
     }
   }
 

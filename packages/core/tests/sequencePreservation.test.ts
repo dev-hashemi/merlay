@@ -186,3 +186,14 @@ test('Sequence separators leave entities and comments intact', () => {
   assert.ok(output.includes('%% keep; this'));
   assert.deepEqual(driver.parse(output).messages.map(m => m.label), ['one#59;two', 'three']);
 });
+
+test('Renaming the second implicit participant keeps the lifelines in order', () => {
+  const source = 'sequenceDiagram\nautonumber 10 5\nA<<-->>B: ping\nB<<->>A: pong';
+  const ast = driver.clone(driver.parse(source));
+  driver.mutations.updateNodeLabel(ast, 'B', 'Reviewer');
+  const output = driver.serialize(ast);
+  const saved = driver.parse(output);
+  assert.deepEqual([...saved.participants.keys()], ['A', 'B']);
+  assert.equal(saved.participants.get('B')?.label, 'Reviewer');
+  assert.equal(driver.serialize(saved), output);
+});
