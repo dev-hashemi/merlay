@@ -237,8 +237,9 @@ export function tokenize(input: string): Token[] {
         !/[\s[(){}|%">]/.test(rawLine[wordEnd]) &&
         rawLine[wordEnd] !== '&' &&
         !(rawLine[wordEnd] === '@' && rawLine[wordEnd + 1] === '{') &&
-        !matchInfixArrow(rawLine, wordEnd) &&
-        !matchArrow(rawLine, wordEnd) &&
+        // Inside an identifier, x and o belong to the name (Box-->B).
+        (/[xo]/.test(rawLine[wordEnd]) ||
+          (!matchInfixArrow(rawLine, wordEnd) && !matchArrow(rawLine, wordEnd))) &&
         !rawLine.startsWith(':::', wordEnd)
       ) {
         wordEnd++;
@@ -262,7 +263,7 @@ export function tokenize(input: string): Token[] {
           tokens.push({ type: 'DIRECTION', value: upper, line: lineIdx + 1, col: pos + 1 });
         } else if (word.toLowerCase() === 'subgraph') {
           tokens.push({ type: 'SUBGRAPH', value: word, line: lineIdx + 1, col: pos + 1 });
-        } else if (word.toLowerCase() === 'end') {
+        } else if (word === 'end') {
           tokens.push({ type: 'END', value: word, line: lineIdx + 1, col: pos + 1 });
         } else if (word === 'linkStyle') {
           tokens.push({ type: 'LINK_STYLE', value: word, line: lineIdx + 1, col: pos + 1 });

@@ -29,35 +29,13 @@ export function tryConsumeRawStatement(
   const isAccDescrBlock =
     /^accDescr\s*\{/i.test(srcTrim) && !/\}\s*$/.test(srcTrim);
 
-  // Peek at every token on this source line.
-  const lineTokens: Token[] = [];
-  let peek = cursor;
-  while (
-    peek < tokens.length &&
-    tokens[peek].type !== 'NEWLINE' &&
-    tokens[peek].type !== 'EOF' &&
-    tokens[peek].line === lineNo
-  ) {
-    lineTokens.push(tokens[peek]);
-    peek++;
-  }
-
-  // A genuine node/edge statement always carries an arrow, an edge label,
-  // or a node shape with a label (a node literally named "click" can still
-  // sprout edges: `click --> X`). Interaction statements never do — the
-  // only shape-like text they contain is the empty `()` of a `call fn()`.
-  const hasStructure = lineTokens.some(
-    (t) =>
-      t.type === 'ARROW' ||
-      t.type === 'ARROW_LABEL' ||
-      (t.type === 'NODE_SHAPE' && (t.labelText ?? '').trim() !== '')
-  );
-  if (hasStructure) return null;
-
-  // `click <target> <action>` needs at least 3 words; a lone `click` or
-  // `click B` stays a normal node definition.
-  if (!isAccDescrBlock && isClick && lineTokens.length < 3) return null;
-  if (!isAccDescrBlock && !isClick && lineTokens.length < 2) return null;
+  // Match the statement prefix before interpreting callback arguments or
+  // accessibility text as shapes and arrows. A node named click can still
+  // have a shape or an outgoing edge immediately after its name.
+  const next = tokens[cursor + 1];
+  const metadata = /^acc(?:Title|Descr)\s*[:{]/i.test(srcTrim);
+  if (!metadata && (next?.type === 'ARROW' || next?.type === 'ARROW_LABEL' ||
+      next?.type === 'NODE_SHAPE' || next?.type === 'AND')) return null;
 
   let rawText = srcTrim;
   let cur = cursor;
@@ -69,6 +47,9 @@ export function tryConsumeRawStatement(
   ) {
     cur++;
   }
+
+  // A lone click or click B stays a normal node definition.
+  if (!metadata && cur - cursor < (isClick ? 3 : 2)) return null;
 
   // Multiline accDescr { ... } block: consume verbatim until the closing }.
   // Driven off source lines (not tokens) because lines like `}` produce

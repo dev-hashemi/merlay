@@ -279,6 +279,12 @@ function formatArrow(type: ArrowType, label?: string, length?: number): string {
     case 'thick_open':
       base = '='.repeat(2 + len);
       break;
+    case 'thick_bidirectional':
+      base = `<${'='.repeat(1 + len)}>`;
+      break;
+    case 'dotted_bidirectional':
+      base = `<-${'.'.repeat(len)}->`;
+      break;
     case 'bidirectional':
       base = `<${'-'.repeat(1 + len)}>`;
       break;

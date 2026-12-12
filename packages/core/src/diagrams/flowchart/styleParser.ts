@@ -95,7 +95,7 @@ export function parseArrowDetails(raw: string): ArrowDetails {
   if (raw.includes('=')) {
     if (raw.startsWith('<') && raw.endsWith('>')) {
       return {
-        arrowType: 'thick',
+        arrowType: 'thick_bidirectional',
         length: Math.max(1, raw.length - 3),
       };
     }
@@ -116,7 +116,7 @@ export function parseArrowDetails(raw: string): ArrowDetails {
     const dotCount = (raw.match(/\./g) || []).length;
     if (raw.endsWith('>')) {
       return {
-        arrowType: 'dotted',
+        arrowType: raw.startsWith('<') ? 'dotted_bidirectional' : 'dotted',
         length: Math.max(1, dotCount),
       };
     }

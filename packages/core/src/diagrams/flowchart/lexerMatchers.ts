@@ -34,8 +34,9 @@ export interface InfixArrowMatch {
   length: number;
 }
 
+// A complete open link (--- or ===) starts a chain, never an infix label.
 const INFIX_ARROW_REGEX =
-  /^(?:(-{2,}|<={2,}|<-{2,}|o-{2,}|x-{2,}|-\.{1,}|={2,})\s+(".*?"|'.*?'|.+?)\s+(-{2,}>|-{3,}|={2,}>|={3,}|\.{1,}->|\.{1,}-|-{2,}o|-{2,}x|<={2,}>|<-{2,}>|o-{2,}o|x-{2,}x))/;
+  /^(?:(--|<={2,}|<-{2,}|o-{2,}|x-{2,}|-\.{1,}|==)\s+(".*?"|'.*?'|.+?)\s+(-{2,}>|-{3,}|={2,}>|={3,}|\.{1,}->|\.{1,}-|-{2,}o|-{2,}x|<={2,}>|<-{2,}>|o-{2,}o|x-{2,}x))/;
 
 export function matchInfixArrow(str: string, pos: number): InfixArrowMatch | null {
   const sub = str.substring(pos);

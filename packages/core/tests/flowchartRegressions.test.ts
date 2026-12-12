@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { FlowchartDriver as driver } from '../src/diagrams/flowchart/flowchartDriver';
 import assert from 'node:assert/strict';
 import { parseMermaidFlowchart } from '../src/diagrams/flowchart/parser';
 import { serializeMermaidFlowchart } from '../src/diagrams/flowchart/serializer';
@@ -15,7 +16,7 @@ test('Flowchart Regression: Infix-Arrow Labels round-trip and structure (Bug 1)'
     B -. dotted note .-> C
     C == thick label ==> D
     D -- open text --- E
-    E --- length text ---> F
+    E -- length text ---> F
     F -- "quoted spaces" --> G
 `;
   const ast = parseMermaidFlowchart(code);
@@ -44,6 +45,7 @@ test('Flowchart Regression: Infix-Arrow Labels round-trip and structure (Bug 1)'
   assert.equal(ast.edges[3].label, 'open text');
   assert.equal(ast.edges[3].arrowType, 'open');
 
+  assert.equal(ast.edges[4].label, 'length text');
   assert.equal(ast.edges[5].from, 'F');
   assert.equal(ast.edges[5].to, 'G');
   assert.equal(ast.edges[5].label, 'quoted spaces');
@@ -261,4 +263,36 @@ test('Flowchart Regression: Multi-Node Conjunction & expands cross-product (Bug 
   assert.equal(ast.edges.length, 4);
   const edgePairs = ast.edges.map((e) => `${e.from}->${e.to}`).sort();
   assert.deepEqual(edgePairs, ['A->C', 'A->D', 'B->C', 'B->D']);
+});
+
+function changeDirection(body: string): string {
+  const ast = driver.clone(driver.parse('flowchart LR\n' + body));
+  driver.mutations.setDirection(ast, 'TD');
+  return driver.serialize(ast);
+}
+
+for (const body of ['Box-->B', 'Foo-->B', 'A-->End', 'A <==> B', 'A <-.-> B']) {
+  test(`Changing direction preserves endpoints and arrows in ${body}`, () => {
+    const output = changeDirection(body);
+    assert.ok(output.replace(/\s/g, '').includes(body.replace(/\s/g, '')), output);
+  });
+}
+
+for (const chain of ['A --- B --> C', 'A === B ==> C']) {
+  test(`Changing direction preserves both edges in ${chain}`, () => {
+    const edges = driver.parse(changeDirection(chain)).edges;
+    assert.deepEqual(edges.map(({ from, to }) => [from, to]), [['A', 'B'], ['B', 'C']]);
+  });
+}
+
+test('Changing direction preserves click callbacks with arguments', () => {
+  const statement = 'click A call callback("test")';
+  const output = changeDirection('A[hello]-->B\n' + statement);
+  assert.ok(output.includes(statement), output);
+});
+
+test('An arrow inside an accessibility title stays text', () => {
+  const output = changeDirection('A-->B\naccTitle: A --> B');
+  assert.ok(output.includes('accTitle: A --> B'));
+  assert.equal(driver.parse(output).edges.length, 1);
 });

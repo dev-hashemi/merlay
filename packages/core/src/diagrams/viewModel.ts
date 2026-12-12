@@ -84,6 +84,8 @@ export type ArrowType =
   | 'dotted_open'           // -.-
   | 'thick_open'            // ===
   | 'bidirectional'         // <-->
+  | 'thick_bidirectional'   // <==>
+  | 'dotted_bidirectional'  // <-.->
   | 'cross'                 // --x
   | 'cross_bidirectional'   // x--x
   | 'circle'                // --o
