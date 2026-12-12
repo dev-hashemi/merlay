@@ -130,3 +130,12 @@ test('Obsidian commits each queued save before saving newer canvas edits', async
   assert.equal(session.text, '```mermaid\nflowchart LR\nA-->Second\n```');
   assert.equal(session.notices.length, 0);
 });
+test('Deleting the first of two identical blocks protects the survivor', async () => {
+  const session = await open(block + '\n\n' + block, 0);
+  session.change(block);
+  session.edit('flowchart LR\nA-->Renamed');
+  session.close();
+  await session.flush();
+  assert.equal(session.text, block);
+  assert.equal(session.recoveries.length, 1);
+});

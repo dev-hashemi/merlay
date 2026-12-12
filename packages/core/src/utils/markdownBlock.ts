@@ -216,14 +216,21 @@ function trackBlockBounds(previous: string[], current: string[], hint?: number):
   }
   let suffix = 0;
   while (
-    suffix < previous.length - prefix && suffix < current.length - prefix &&
+    suffix < previous.length && suffix < current.length &&
     previous[previous.length - 1 - suffix] === current[current.length - 1 - suffix]
   ) {
     suffix++;
   }
 
-  const oldChangeEnd = previous.length - suffix;
+  const shorterLength = Math.min(previous.length, current.length);
   const lineDelta = current.length - previous.length;
+  // With repeated blocks, matching from either end can put the same
+  // insertion/deletion on opposite sides of the target. Neither is safe.
+  if (lineDelta !== 0 && prefix > bounds.end &&
+      shorterLength - suffix <= bounds.start) return null;
+
+  // Keep prefix and suffix disjoint when computing the changed range.
+  const oldChangeEnd = previous.length - Math.min(suffix, shorterLength - prefix);
   if (oldChangeEnd <= bounds.start) {
     return { start: bounds.start + lineDelta, end: bounds.end + lineDelta };
   }

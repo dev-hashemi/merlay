@@ -75,3 +75,10 @@ test('Source sync refuses a removed opening or closing fence', () => {
   assert.equal(findMermaidBlockBounds(['flowchart LR', 'A-->B', '```'], 0, undefined, undefined, block), null);
   assert.equal(findMermaidBlockBounds(['```mermaid', 'flowchart LR', 'A-->B'], 0, undefined, undefined, block), null);
 });
+
+test('The first identical block cannot be tracked through ambiguous deletion or insertion', () => {
+  const single = `Heading\n${block}\nFooter`;
+  const pair = `Heading\n${block}\n\n${block}\nFooter`;
+  assert.throws(() => replaceMermaidBlock(single, rename(), 1, original, undefined, pair));
+  assert.throws(() => replaceMermaidBlock(pair, rename(), 1, original, undefined, single));
+});

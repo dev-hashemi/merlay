@@ -285,3 +285,14 @@ test('VS Code standalone queued saves preserve concurrent source edits', async (
   await session.flush();
   assert.deepEqual(session.recoveryDocuments, ['flowchart LR\nA-->Second']);
 });
+
+test('A delayed visual edit cannot replace the surviving duplicate', async () => {
+  const session = await open(block + '\n\n' + block, 0);
+  session.ready();
+  const id = session.messages.at(-1)?.bindingId;
+  session.change(block);
+  session.sendVisual('flowchart LR\nA-->Renamed', code, id);
+  await session.flush();
+  assert.equal(session.text, block);
+  assert.equal(session.applied, 0);
+});
