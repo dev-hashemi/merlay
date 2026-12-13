@@ -10,8 +10,8 @@ It is designed to be directly actionable by human developers and autonomous AI c
 
 Before initiating the procedure, every contributor or AI assistant must understand the core architectural rules established in [ARCHITECTURE.md](../ARCHITECTURE.md):
 
-1. **Zero Canvas Branching**: The canvas layer ([`NativeMermaidView.tsx`](../packages/core/src/canvas/NativeMermaidView.tsx), overlays, HUDs, interaction hooks) **never branches on diagram type**. It only interacts with the polymorphic [`DiagramDriver<TAst>`](../packages/core/packages/core/src/diagrams/types.ts#L179-L203) interface.
-2. **View Projection Isolation**: The canvas consumes a read-only projection ([`ViewProjection`](../packages/core/packages/core/src/diagrams/types.ts#L39-L44)) composed of [`MermaidNodeDef`](../packages/core/packages/core/src/diagrams/viewModel.ts#L47-L57), [`MermaidEdgeDef`](../packages/core/packages/core/src/diagrams/viewModel.ts#L59-L67), and [`MermaidSubgraphDef`](../packages/core/packages/core/src/diagrams/viewModel.ts#L69-L77). The canvas never mutates projection objects directly.
+1. **Zero Canvas Branching**: The canvas layer ([`NativeMermaidView.tsx`](../packages/core/src/canvas/NativeMermaidView.tsx), overlays, HUDs, interaction hooks) **never branches on diagram type**. It only interacts with the polymorphic [`DiagramDriver<TAst>`](../packages/core/src/diagrams/types.ts#L387-L432) interface.
+2. **View Projection Isolation**: The canvas consumes a read-only projection ([`ViewProjection`](../packages/core/src/diagrams/types.ts#L59-L64)) composed of [`MermaidNodeDef`](../packages/core/src/diagrams/viewModel.ts#L95-L111), [`MermaidEdgeDef`](../packages/core/src/diagrams/viewModel.ts#L113-L123), and [`MermaidSubgraphDef`](../packages/core/src/diagrams/viewModel.ts#L125-L133). The canvas never mutates projection objects directly.
 3. **Single Active AST**: All mutations happen via pure functions on a cloned AST (`driver.clone(ast)`), which is then serialized and parsed back.
 4. **Verbatim Preservation (Zero Code Lock-in)**: Mermaid statements not directly modeled by visual editing tools (YAML frontmatter, comments `%%`, directives `accTitle`, themes, unsupported advanced annotations) must be preserved verbatim in `rawLines` and re-emitted without corruption.
 5. **Obsidian Parity**: SVG rendering is performed 100% natively by Obsidian's Mermaid engine. Direct-manipulation overlays match the SVG DOM bounding boxes without modifying layout calculations.
@@ -113,7 +113,7 @@ Identify all syntax valid in Mermaid that the visual editor will not mutate dire
 Merlay aims for an intuitive, direct-manipulation interface that feels familiar regardless of diagram type, while respecting each diagram's specific rules.
 
 ### Step 2.1: UI Vocabulary Adaptation (`DiagramLabels`)
-The canvas UI components ([`CanvasTopBar`](../packages/core/src/canvas/components/CanvasTopBar.tsx), [`NodeActionHud`](../packages/core/src/canvas/components/NodeActionHud.tsx), [`EdgeActionHud`](../packages/core/src/canvas/components/EdgeActionHud.tsx)) dynamically render their text from [`driver.labels`](../packages/core/packages/core/src/diagrams/types.ts#L62-L73).
+The canvas UI components ([`CanvasTopBar`](../packages/core/src/canvas/components/CanvasTopBar.tsx), [`NodeActionHud`](../packages/core/src/canvas/components/NodeActionHud.tsx), [`EdgeActionHud`](../packages/core/src/canvas/components/EdgeActionHud.tsx)) dynamically render their text from [`driver.labels`](../packages/core/src/diagrams/types.ts#L110-L124).
 
 Define appropriate terminology:
 
@@ -126,7 +126,7 @@ Define appropriate terminology:
 | **Mindmap** | Topic | Topics | Branch | Branches | Section | Add Topic | Subtopic | Insert Subtopic | Topic Note... |
 
 ### Step 2.2: Capabilities Configuration (`DiagramCapabilities`)
-Set the feature flags in [`DiagramCapabilities`](../packages/core/packages/core/src/diagrams/types.ts#L47-L59) to show or hide canvas UI elements automatically:
+Set the feature flags in [`DiagramCapabilities`](../packages/core/src/diagrams/types.ts#L67-L107) to show or hide canvas UI elements automatically:
 
 ```typescript
 export interface DiagramCapabilities {
@@ -253,14 +253,14 @@ Preserve predictable section ordering:
 9. Trailing `rawLines`
 
 ### Step 3.5: View Projection (`project(ast)`)
-Map the native AST onto [`ViewProjection`](../packages/core/packages/core/src/diagrams/types.ts#L39-L44):
-- **Nodes**: Map native nodes to [`MermaidNodeDef`](../packages/core/packages/core/src/diagrams/viewModel.ts#L47-L57). Set `shape` (for SVG bounding calculation) and `kind` (carrying native type like `'interface'`, `'choice'`, `'entity'`).
-- **Edges**: Map native relationships to [`MermaidEdgeDef`](../packages/core/packages/core/src/diagrams/viewModel.ts#L59-L67). Map native arrow tokens to [`ArrowType`](../packages/core/packages/core/src/diagrams/viewModel.ts#L36-L46).
-- **Subgraphs**: Map native containers/packages to [`MermaidSubgraphDef`](../packages/core/packages/core/src/diagrams/viewModel.ts#L69-L77).
+Map the native AST onto [`ViewProjection`](../packages/core/src/diagrams/types.ts#L59-L64):
+- **Nodes**: Map native nodes to [`MermaidNodeDef`](../packages/core/src/diagrams/viewModel.ts#L95-L111). Set `shape` (for SVG bounding calculation) and `kind` (carrying native type like `'interface'`, `'choice'`, `'entity'`).
+- **Edges**: Map native relationships to [`MermaidEdgeDef`](../packages/core/src/diagrams/viewModel.ts#L113-L123). Map native arrow tokens to [`ArrowType`](../packages/core/src/diagrams/viewModel.ts#L79-L93).
+- **Subgraphs**: Map native containers/packages to [`MermaidSubgraphDef`](../packages/core/src/diagrams/viewModel.ts#L125-L133).
 - **Direction**: Set diagram-level direction.
 
 ### Step 3.6: Pure AST Mutations (`mutations/`)
-Implement the functions required by [`DiagramMutations<TAst>`](../packages/core/packages/core/src/diagrams/types.ts#L100-L159):
+Implement the functions required by [`DiagramMutations<TAst>`](../packages/core/src/diagrams/types.ts#L182-L337):
 - `addNode(ast, label)`: Generate collision-free ID, add node, return ID.
 - `addChildNode(ast, parentId, label)`: Add node and create edge from parent.
 - `deleteNode(ast, nodeId)`: Remove node and cascade-delete all connected edges.
@@ -280,13 +280,13 @@ Implement the functions required by [`DiagramMutations<TAst>`](../packages/core/
 - Anchors (if applicable): `AnchorApi` implementation for pseudo-nodes.
 
 ### Step 3.7: SVG DOM Adapter (`dom`)
-Mermaid generates unique SVG structures for each diagram type. Implement [`SvgDomAdapter`](../packages/core/packages/core/src/diagrams/types.ts#L166-L177):
+Mermaid generates unique SVG structures for each diagram type. Implement [`SvgDomAdapter`](../packages/core/src/diagrams/types.ts#L351-L380):
 - `nodeIdPrefixes`: Array of prefixes Mermaid assigns to SVG element IDs (e.g. `['classId-', 'class-']` or `['flowchart-']` or `['state-']`).
 - `anchorSelectors` / `anchorNodeId`: Selectors and pseudo-ID for start/end markers if the diagram uses them.
 - `isAnchorElement` / `getAnchorKind`: Helpers for detecting start vs end anchors.
 
 ### Step 3.8: Driver Registration (`registry.ts`)
-Register the new driver in [`packages/core/src/diagrams/registry.ts`](../packages/core/packages/core/src/diagrams/registry.ts):
+Register the new driver in [`packages/core/src/diagrams/registry.ts`](../packages/core/src/diagrams/registry.ts#L12-L21):
 1. Import driver and add `registerDriver(<Name>Driver)`.
 2. Add one header-regex branch in `detectDiagramType` (it matches against the shared `findFirstCodeLine`, which already skips frontmatter and comments — no new scanning loop needed). For ID generation in mutations, use `generateUniqueId` from `packages/core/src/diagrams/common/diagramHeader.ts`.
 3. Add a template entry to `DIAGRAM_TEMPLATES` with a sensible, minimal default code snippet.
